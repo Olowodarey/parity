@@ -1,0 +1,110 @@
+import { z } from 'zod';
+
+/**
+ * Response/request contract — the single source of truth, mirroring
+ * frontend/lib/types.ts. Keep these in sync so the client's Zod parse of a
+ * live response always succeeds.
+ */
+
+export const MarketStatus = z.enum([
+  'open',
+  'closed',
+  'pre_market',
+  'after_hours',
+]);
+export type MarketStatus = z.infer<typeof MarketStatus>;
+
+export const ReconciliationStatus = z.enum([
+  'consistent',
+  'attention',
+  'unavailable',
+]);
+export type ReconciliationStatus = z.infer<typeof ReconciliationStatus>;
+
+export const TokenProgram = z.enum(['Token-2022', 'SPL Token']);
+export type TokenProgram = z.infer<typeof TokenProgram>;
+
+export const AssetSchema = z.object({
+  symbol: z.string(),
+  name: z.string(),
+  underlyingSymbol: z.string(),
+  issuer: z.string(),
+  chain: z.string(),
+  mint: z.string(),
+  tokenProgram: TokenProgram,
+  tokenPrice: z.number(),
+  referencePrice: z.number(),
+  premiumPct: z.number(),
+  change24hPct: z.number(),
+  liquidityUsd: z.number(),
+  volume24hUsd: z.number(),
+  marketStatus: MarketStatus,
+  spark: z.array(z.number()).min(2),
+  referenceAsOf: z.string(),
+});
+export type Asset = z.infer<typeof AssetSchema>;
+
+export const TickerItemSchema = z.object({
+  symbol: z.string(),
+  tokenPrice: z.number(),
+  referencePrice: z.number(),
+  premiumPct: z.number(),
+  change24hPct: z.number(),
+});
+export type TickerItem = z.infer<typeof TickerItemSchema>;
+
+export const CostEstimateSchema = z.object({
+  symbol: z.string(),
+  notionalUsd: z.number(),
+  referencePrice: z.number(),
+  tokenPrice: z.number(),
+  headlinePremiumPct: z.number(),
+  priceImpactPct: z.number(),
+  feesPct: z.number(),
+  avgExecutionPrice: z.number(),
+  effectivePremiumPct: z.number(),
+  poolLiquidityUsd: z.number(),
+});
+export type CostEstimate = z.infer<typeof CostEstimateSchema>;
+
+export const ReconEventSchema = z.object({
+  label: z.string(),
+  at: z.string(),
+  state: z.enum(['done', 'active', 'pending']),
+});
+export type ReconEvent = z.infer<typeof ReconEventSchema>;
+
+export const CorporateActionSchema = z.object({
+  symbol: z.string(),
+  summary: z.string(),
+  issuerMultiplier: z.string(),
+  onchainMultiplier: z.string(),
+  status: ReconciliationStatus,
+  events: z.array(ReconEventSchema),
+});
+export type CorporateAction = z.infer<typeof CorporateActionSchema>;
+
+export const SolanaAssetSchema = z.object({
+  mint: z.string(),
+  program: TokenProgram,
+  decimals: z.number(),
+  scaledUiMultiplier: z.string(),
+  extensions: z.array(z.string()),
+});
+export type SolanaAsset = z.infer<typeof SolanaAssetSchema>;
+
+export const OverviewSchema = z.object({
+  assetsCount: z.number(),
+  avgPremiumPct: z.number(),
+  totalLiquidityUsd: z.number(),
+  totalVolume24hUsd: z.number(),
+  asOf: z.string(),
+});
+export type Overview = z.infer<typeof OverviewSchema>;
+
+/** GET /effective-cost/estimate query. */
+export const CostQuerySchema = z.object({
+  symbol: z.string().min(1),
+  notional: z.coerce.number().positive().max(100_000_000),
+});
+export type CostQuery = z.infer<typeof CostQuerySchema>;
