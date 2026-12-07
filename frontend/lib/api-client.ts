@@ -1,0 +1,110 @@
+import {
+  AssetSchema,
+  CorporateActionSchema,
+  CostEstimateSchema,
+  SolanaAssetSchema,
+  TickerItemSchema,
+  type DataEnvelope,
+} from "./types";
+import {
+  DATA_AS_OF,
+  DEMO_ASSETS,
+  DEMO_CORPORATE_ACTION,
+  DEMO_SOLANA_ASSET,
+  DEMO_TICKER,
+  computeEffectiveCost,
+  getDemoAsset,
+} from "./mock-data";
+import { z } from "zod";
+
+/**
+ * Typed client that is the single integration point for the Parity backend.
+ *
+ * Today the backend (apps `backend/`, NestJS) exposes no market endpoints, so
+ * every call resolves to bundled sample data with `isDemo: true`. When real
+ * routes exist, set NEXT_PUBLIC_API_URL and these functions will fetch, then
+ * validate the response with the Zod schemas in ./types before returning it.
+ * Any network/validation failure falls back to sample data and records `error`
+ * — the UI never shows fabricated values as if they were live.
+ *
+ * Proposed endpoint contracts (adapt to the real routes when they land):
+ *   GET /market/assets           -> Asset[]
+ *   GET /market/ticker           -> TickerItem[]
+ *   GET /premium/:symbol         -> Asset
+ *   GET /effective-cost/estimate -> CostEstimate
+ *   GET /corporate-actions/:sym  -> CorporateAction
+ *   GET /solana/asset/:mint      -> SolanaAsset
+ */
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
+
+function demo<T>(data: T, error?: string): DataEnvelope<T> {
+  return { data, isDemo: true, asOf: DATA_AS_OF, error };
+}
+
+async function live<T>(path: string, schema: z.ZodType<T>): Promise<DataEnvelope<T>> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    headers: { accept: "application/json" },
+  });
+  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+  const json: unknown = await res.json();
+  return { data: schema.parse(json), isDemo: false, asOf: "live" };
+}
+
+export async function fetchAssets() {
+  if (!API_BASE) return demo(DEMO_ASSETS);
+  try {
+    return await live("/market/assets", z.array(AssetSchema));
+  } catch (e) {
+    return demo(DEMO_ASSETS, e instanceof Error ? e.message : "request failed");
+  }
+}
+
+export async function fetchTicker() {
+  if (!API_BASE) return demo(DEMO_TICKER);
+  try {
+    return await live("/market/ticker", z.array(TickerItemSchema));
+  } catch (e) {
+    return demo(DEMO_TICKER, e instanceof Error ? e.message : "request failed");
+  }
+}
+
+export async function fetchAsset(symbol: string) {
+  if (!API_BASE) return demo(getDemoAsset(symbol));
+  try {
+    return await live(`/premium/${symbol}`, AssetSchema);
+  } catch (e) {
+    return demo(getDemoAsset(symbol), e instanceof Error ? e.message : "request failed");
+  }
+}
+
+export async function fetchCostEstimate(symbol: string, notionalUsd: number) {
+  if (!API_BASE) return demo(computeEffectiveCost(getDemoAsset(symbol), notionalUsd));
+  try {
+    const params = new URLSearchParams({ symbol, notional: String(notionalUsd) });
+    return await live(`/effective-cost/estimate?${params}`, CostEstimateSchema);
+  } catch (e) {
+    return demo(
+      computeEffectiveCost(getDemoAsset(symbol), notionalUsd),
+      e instanceof Error ? e.message : "request failed",
+    );
+  }
+}
+
+export async function fetchCorporateAction(symbol: string) {
+  if (!API_BASE) return demo(DEMO_CORPORATE_ACTION);
+  try {
+    return await live(`/corporate-actions/${symbol}`, CorporateActionSchema);
+  } catch (e) {
+    return demo(DEMO_CORPORATE_ACTION, e instanceof Error ? e.message : "request failed");
+  }
+}
+
+export async function fetchSolanaAsset(mint: string) {
+  if (!API_BASE) return demo(DEMO_SOLANA_ASSET);
+  try {
+    return await live(`/solana/asset/${mint}`, SolanaAssetSchema);
+  } catch (e) {
+    return demo(DEMO_SOLANA_ASSET, e instanceof Error ? e.message : "request failed");
+  }
+}
