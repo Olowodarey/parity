@@ -1,0 +1,71 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { z } from 'zod';
+
+/**
+ * Environment contract. Provider keys are optional so the app always boots;
+ * a provider that needs a missing key fails its own request with a clear error
+ * rather than returning fabricated data.
+ */
+const EnvSchema = z.object({
+  PORT: z.coerce.number().default(3000),
+  CORS_ORIGIN: z
+    .string()
+    .default('http://localhost:3000,http://localhost:3001'),
+
+  // CoinGecko (RWA + Onchain). Pro base + key header by default.
+  COINGECKO_API_BASE: z
+    .string()
+    .default('https://pro-api.coingecko.com/api/v3'),
+  COINGECKO_API_KEY: z.string().optional(),
+  COINGECKO_API_KEY_HEADER: z.string().default('x-cg-pro-api-key'),
+
+  // Solana JSON-RPC. Public endpoint by default (rate-limited).
+  SOLANA_RPC_URL: z.string().default('https://api.mainnet-beta.solana.com'),
+
+  // Underlying equity reference price. Best-effort; see ReferenceService.
+  // Template may contain {symbol}, e.g. https://example.com/ref/{symbol}
+  REFERENCE_PRICE_URL: z.string().optional(),
+
+  // Issuer (e.g. xStocks) multiplier + corporate actions feed.
+  // Template may contain {symbol}.
+  ISSUER_API_URL: z.string().optional(),
+
+  HTTP_TIMEOUT_MS: z.coerce.number().default(8000),
+});
+
+export type Env = z.infer<typeof EnvSchema>;
+
+@Injectable()
+export class ConfigService {
+  private readonly logger = new Logger(ConfigService.name);
+  readonly env: Env;
+  readonly corsOrigins: string[];
+
+  constructor() {
+    const parsed = EnvSchema.safeParse(process.env);
+    if (!parsed.success) {
+      this.logger.error('Invalid environment configuration');
+      const detail = parsed.error.issues
+        .map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`)
+        .join('\n');
+      throw new Error(`Invalid environment:\n${detail}`);
+    }
+    this.env = parsed.data;
+    this.corsOrigins = this.env.CORS_ORIGIN.split(',')
+      .map((o) => o.trim())
+      .filter(Boolean);
+
+    if (!this.env.COINGECKO_API_KEY) {
+      this.logger.warn(
+        'COINGECKO_API_KEY is not set — market/premium/cost endpoints will return a configuration error until it is provided.',
+      );
+    }
+  }
+
+  requireCoingeckoKey(): string {
+    if (!this.env.COINGECKO_API_KEY) {
+      throw new Error('COINGECKO_API_KEY is not configured');
+    }
+    return this.env.COINGECKO_API_KEY;
+  }
+}

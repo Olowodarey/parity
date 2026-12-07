@@ -15,8 +15,15 @@ describe('AppController', () => {
   });
 
   describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(appController.getHello()).toBe('Hello World!');
+    it('reports service info', () => {
+      const info = appController.getInfo();
+      expect(info.service).toBe('parity-api');
+      expect(info.status).toBe('ok');
+      expect(info.endpoints.length).toBeGreaterThan(0);
+    });
+
+    it('health is ok', () => {
+      expect(appController.getHealth()).toEqual({ status: 'ok' });
     });
   });
 });
