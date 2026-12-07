@@ -16,6 +16,12 @@ export type SupportedAsset = {
   issuer: string;
   chain: string;
   mint: string;
+  /**
+   * CoinGecko coin id for the standard `/coins/{id}` price endpoint. When set,
+   * price/24h change/volume come from there; when absent, they come from the
+   * on-chain token lookup. Find ids via CoinGecko `/coins/list` or `/search`.
+   */
+  coingeckoId?: string;
 };
 
 export const SUPPORTED_ASSETS: SupportedAsset[] = [

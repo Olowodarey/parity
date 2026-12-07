@@ -93,7 +93,7 @@ export class MarketService {
 
   private async buildAsset(reg: SupportedAsset): Promise<Asset> {
     const [market, sol, ref] = await Promise.all([
-      this.coingecko.getTokenMarket(reg.mint),
+      this.coingecko.getTokenMarket(reg.mint, reg.coingeckoId),
       this.solana.getTokenInfo(reg.mint),
       this.reference.getReference(reg.underlyingSymbol),
     ]);

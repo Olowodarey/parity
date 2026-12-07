@@ -41,26 +41,84 @@ export class CoinGeckoService {
     return `${this.config.env.COINGECKO_API_BASE}${path}`;
   }
 
-  /** Consolidated market view for a mint: price, 24h change/volume, liquidity, sparkline. */
-  async getTokenMarket(mint: string): Promise<TokenMarket> {
-    const [token, pool] = await Promise.all([
-      this.getOnchainToken(mint),
-      this.getTopPool(mint),
-    ]);
+  /**
+   * Consolidated market view: price, 24h change/volume, liquidity, sparkline.
+   *
+   * Price/24h change/volume come from the standard CoinGecko `/coins/{id}`
+   * endpoint when a `coinId` is configured for the asset, otherwise from the
+   * on-chain token. Pool liquidity and the sparkline always come from the
+   * on-chain pool (best effort; degrade to 0 / flat if the pool isn't indexed).
+   */
+  async getTokenMarket(mint: string, coinId?: string): Promise<TokenMarket> {
+    const pool = await this.getTopPool(mint).catch((e) => {
+      this.logger.warn(
+        `Pool lookup failed for ${mint}: ${(e as Error).message}`,
+      );
+      return {
+        poolAddress: '',
+        liquidityUsd: 0,
+        change24hPct: 0,
+        volume24hUsd: 0,
+        priceUsd: 0,
+      };
+    });
+
+    let tokenPriceUsd: number;
+    let change24hPct: number;
+    let volume24hUsd: number;
+    if (coinId) {
+      const coin = await this.getCoinMarket(coinId);
+      tokenPriceUsd = coin.tokenPriceUsd || pool.priceUsd;
+      change24hPct = coin.change24hPct;
+      volume24hUsd = coin.volume24hUsd || pool.volume24hUsd;
+    } else {
+      const token = await this.getOnchainToken(mint);
+      tokenPriceUsd = token.priceUsd || pool.priceUsd;
+      change24hPct = pool.change24hPct;
+      volume24hUsd = token.volume24hUsd || pool.volume24hUsd;
+    }
+
     const spark = pool.poolAddress
       ? await this.getSparkline(pool.poolAddress)
       : [];
 
     return {
-      tokenPriceUsd: token.priceUsd || pool.priceUsd,
-      change24hPct: pool.change24hPct,
-      volume24hUsd: token.volume24hUsd || pool.volume24hUsd,
-      liquidityUsd: pool.liquidityUsd || token.totalReserveUsd,
+      tokenPriceUsd,
+      change24hPct,
+      volume24hUsd,
+      liquidityUsd: pool.liquidityUsd,
       poolAddress: pool.poolAddress,
-      spark:
-        spark.length >= 2
-          ? spark
-          : [token.priceUsd || pool.priceUsd, token.priceUsd || pool.priceUsd],
+      spark: spark.length >= 2 ? spark : [tokenPriceUsd, tokenPriceUsd],
+    };
+  }
+
+  /**
+   * Standard CoinGecko coin market data: GET /coins/{id}. Reads the nested
+   * `market_data` shape (current_price.usd, total_volume.usd,
+   * price_change_percentage_24h, market_cap.usd).
+   */
+  private async getCoinMarket(coinId: string) {
+    const raw = await fetchJson<{
+      market_data?: {
+        current_price?: Record<string, unknown>;
+        total_volume?: Record<string, unknown>;
+        market_cap?: Record<string, unknown>;
+        price_change_percentage_24h?: unknown;
+      };
+    }>(
+      this.url(
+        `/coins/${coinId}?localization=false&tickers=false&market_data=true&community_data=false&developer_data=false&sparkline=false`,
+      ),
+      { headers: this.headers() },
+      this.config.env.HTTP_TIMEOUT_MS,
+    );
+
+    const md = raw.market_data ?? {};
+    return {
+      tokenPriceUsd: num(md.current_price?.usd),
+      volume24hUsd: num(md.total_volume?.usd),
+      change24hPct: num(md.price_change_percentage_24h),
+      marketCapUsd: num(md.market_cap?.usd),
     };
   }
 
