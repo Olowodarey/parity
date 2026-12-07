@@ -1,0 +1,102 @@
+import { z } from "zod";
+
+/**
+ * Runtime-validated shapes for every piece of market data the UI renders.
+ *
+ * These mirror the *proposed* backend contracts (see lib/api-client.ts). They
+ * are the single seam where real API responses are validated before they reach
+ * a component — if the live backend differs, change the schema here and the
+ * types propagate everywhere.
+ */
+
+export const MarketStatus = z.enum(["open", "closed", "pre_market", "after_hours"]);
+export type MarketStatus = z.infer<typeof MarketStatus>;
+
+export const ReconciliationStatus = z.enum(["consistent", "attention", "unavailable"]);
+export type ReconciliationStatus = z.infer<typeof ReconciliationStatus>;
+
+/** A tokenized equity and its current market picture. */
+export const AssetSchema = z.object({
+  symbol: z.string(), // tokenized ticker, e.g. "AAPLx"
+  name: z.string(),
+  underlyingSymbol: z.string(), // reference equity ticker, e.g. "AAPL"
+  issuer: z.string(),
+  chain: z.string(),
+  mint: z.string(), // Solana mint address
+  tokenProgram: z.enum(["Token-2022", "SPL Token"]),
+  tokenPrice: z.number(), // USD, on-chain market price
+  referencePrice: z.number(), // USD, normalized underlying reference
+  premiumPct: z.number(), // (tokenPrice - referencePrice) / referencePrice * 100
+  change24hPct: z.number(),
+  liquidityUsd: z.number(),
+  volume24hUsd: z.number(),
+  marketStatus: MarketStatus,
+  spark: z.array(z.number()).min(2), // recent price path for the sparkline
+  referenceAsOf: z.string(), // ISO timestamp of the reference price
+});
+export type Asset = z.infer<typeof AssetSchema>;
+
+/** Compact row for the scrolling ticker. */
+export const TickerItemSchema = z.object({
+  symbol: z.string(),
+  tokenPrice: z.number(),
+  referencePrice: z.number(),
+  premiumPct: z.number(),
+  change24hPct: z.number(),
+});
+export type TickerItem = z.infer<typeof TickerItemSchema>;
+
+/** Result of the effective-cost simulation for a given transaction size. */
+export const CostEstimateSchema = z.object({
+  symbol: z.string(),
+  notionalUsd: z.number(),
+  referencePrice: z.number(),
+  tokenPrice: z.number(),
+  headlinePremiumPct: z.number(),
+  priceImpactPct: z.number(),
+  feesPct: z.number(),
+  avgExecutionPrice: z.number(),
+  effectivePremiumPct: z.number(),
+  poolLiquidityUsd: z.number(),
+});
+export type CostEstimate = z.infer<typeof CostEstimateSchema>;
+
+/** A single step in a corporate-action reconciliation. */
+export const ReconEventSchema = z.object({
+  label: z.string(),
+  at: z.string(), // display timestamp
+  state: z.enum(["done", "active", "pending"]),
+});
+export type ReconEvent = z.infer<typeof ReconEventSchema>;
+
+/** Issuer vs on-chain multiplier reconciliation. */
+export const CorporateActionSchema = z.object({
+  symbol: z.string(),
+  summary: z.string(),
+  issuerMultiplier: z.string(),
+  onchainMultiplier: z.string(),
+  status: ReconciliationStatus,
+  events: z.array(ReconEventSchema),
+});
+export type CorporateAction = z.infer<typeof CorporateActionSchema>;
+
+/** Solana token metadata as inspected over RPC. */
+export const SolanaAssetSchema = z.object({
+  mint: z.string(),
+  program: z.enum(["Token-2022", "SPL Token"]),
+  decimals: z.number(),
+  scaledUiMultiplier: z.string(),
+  extensions: z.array(z.string()),
+});
+export type SolanaAsset = z.infer<typeof SolanaAssetSchema>;
+
+/** Wrapper the client returns so the UI always knows the provenance of data. */
+export type DataEnvelope<T> = {
+  data: T;
+  /** true when the value is Parity's bundled sample data, not a live feed. */
+  isDemo: boolean;
+  /** display string for "as of"; never derived from Date.now() at render time. */
+  asOf: string;
+  /** set when a live fetch failed and the UI fell back to sample data. */
+  error?: string;
+};
