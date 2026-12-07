@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '../config/config.service';
 import { fetchJson } from '../common/http';
+import { cached } from '../common/cache';
 import type { MarketStatus } from '../contract/schemas';
 
 export interface ReferenceQuote {
@@ -24,6 +25,14 @@ export class ReferenceService {
   constructor(private readonly config: ConfigService) {}
 
   async getReference(underlyingSymbol: string): Promise<ReferenceQuote> {
+    return cached(`ref:${underlyingSymbol}`, 30_000, () =>
+      this.loadReference(underlyingSymbol),
+    );
+  }
+
+  private async loadReference(
+    underlyingSymbol: string,
+  ): Promise<ReferenceQuote> {
     if (this.config.env.FINNHUB_API_KEY) {
       return this.fromFinnhub(underlyingSymbol);
     }

@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '../config/config.service';
 import { fetchJson } from '../common/http';
+import { cached } from '../common/cache';
 
 export interface TokenMarket {
   tokenPriceUsd: number;
@@ -50,6 +51,17 @@ export class CoinGeckoService {
    * on-chain pool (best effort; degrade to 0 / flat if the pool isn't indexed).
    */
   async getTokenMarket(mint: string, coinId?: string): Promise<TokenMarket> {
+    // Cache + in-flight de-dup so a burst (e.g. /market/assets building 6 assets)
+    // doesn't fire the same upstream calls repeatedly and trip rate limits.
+    return cached(`cg:market:${mint}:${coinId ?? ''}`, 30_000, () =>
+      this.loadTokenMarket(mint, coinId),
+    );
+  }
+
+  private async loadTokenMarket(
+    mint: string,
+    coinId?: string,
+  ): Promise<TokenMarket> {
     const pool = await this.getTopPool(mint).catch((e) => {
       this.logger.warn(
         `Pool lookup failed for ${mint}: ${(e as Error).message}`,
