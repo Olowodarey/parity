@@ -1,11 +1,13 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { motion, useReducedMotion, type Variants } from "motion/react";
 import { Sparkline } from "@/components/charts/sparkline";
 import { AreaChart } from "@/components/charts/area-chart";
 import { DemoBadge, StatusDot } from "@/components/shared/badge";
+import { fetchAssets } from "@/lib/api-client";
 import { DATA_AS_OF, DEMO_ASSETS } from "@/lib/mock-data";
-import { formatCompactUsd, formatSignedPct, formatUsd } from "@/lib/format";
+import { formatCompactUsd, formatSignedPct, formatUsd, MARKET_STATUS_LABEL } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import type { Asset } from "@/lib/types";
 
@@ -22,16 +24,18 @@ function premiumTone(pct: number) {
   return pct > 0 ? "pos" : pct < 0 ? "neg" : "accent";
 }
 
+function premiumTextClass(pct: number) {
+  return pct > 0 ? "text-pos" : pct < 0 ? "text-neg" : "text-muted";
+}
+
 function Row({ asset }: { asset: Asset }) {
   const tone = premiumTone(asset.premiumPct);
-  const premiumColor =
-    tone === "pos" ? "text-pos" : tone === "neg" ? "text-neg" : "text-muted";
   return (
     <motion.div
       variants={item}
       className="grid grid-cols-[1fr_auto] items-center gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-card-raised sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
     >
-      <div className="flex items-center gap-2 min-w-0">
+      <div className="flex min-w-0 items-center gap-2">
         <span className="font-mono text-sm font-medium text-ink">{asset.symbol}</span>
         <span className="truncate text-xs text-faint">{asset.underlyingSymbol}</span>
       </div>
@@ -43,7 +47,7 @@ function Row({ asset }: { asset: Asset }) {
         <Sparkline values={asset.spark} tone={tone} width={56} height={22} animate={false} />
         <span className="nums text-xs text-faint">{formatCompactUsd(asset.liquidityUsd)}</span>
       </div>
-      <div className={cn("nums text-right text-sm font-medium tabular-nums", premiumColor)}>
+      <div className={cn("nums text-right text-sm font-medium tabular-nums", premiumTextClass(asset.premiumPct))}>
         {formatSignedPct(asset.premiumPct)}
       </div>
     </motion.div>
@@ -51,14 +55,34 @@ function Row({ asset }: { asset: Asset }) {
 }
 
 /**
- * The hero signature: a custom market-intelligence dashboard preview. All
- * values are bundled sample data and labelled as such — never presented as live.
+ * The hero signature: a market-intelligence dashboard preview. Renders bundled
+ * sample data immediately (labelled "Sample data"), then upgrades in place to
+ * "Live" if the backend (NEXT_PUBLIC_API_URL) returns real assets. No layout
+ * shift; content is present with scripting off; never shows sample as live.
  */
 export function DashboardPreview() {
   const reduce = useReducedMotion();
-  const featured = DEMO_ASSETS[1]; // TSLAx — shows a discount
-  const rows = DEMO_ASSETS.slice(0, 5);
+  const [assets, setAssets] = useState<Asset[]>(DEMO_ASSETS);
+  const [isLive, setIsLive] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchAssets().then((env) => {
+      if (cancelled) return;
+      if (!env.isDemo && env.data.length > 0) {
+        setAssets(env.data);
+        setIsLive(true);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const featured = assets.find((a) => a.symbol === "TSLAx") ?? assets[0];
+  const rows = assets.slice(0, 5);
   const tone = premiumTone(featured.premiumPct);
+  const isDiscount = featured.premiumPct < 0;
 
   return (
     <motion.div
@@ -73,24 +97,22 @@ export function DashboardPreview() {
         <motion.div variants={item} className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <span className="text-sm font-medium text-ink">Market overview</span>
-            <StatusDot tone="warn" label="Market closed" />
+            <StatusDot
+              tone={featured.marketStatus === "open" ? "pos" : "warn"}
+              label={MARKET_STATUS_LABEL[featured.marketStatus] ?? "Market"}
+            />
           </div>
           <div className="flex items-center gap-2.5">
-            <DemoBadge />
+            {isLive ? <StatusDot tone="pos" pulse label="Live" /> : <DemoBadge />}
           </div>
         </motion.div>
 
         {/* Featured asset */}
-        <motion.div
-          variants={item}
-          className="mt-4 rounded-xl border border-line bg-card/60 p-4"
-        >
+        <motion.div variants={item} className="mt-4 rounded-xl border border-line bg-card/60 p-4">
           <div className="flex items-start justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-mono text-base font-semibold text-ink">
-                  {featured.symbol}
-                </span>
+                <span className="font-mono text-base font-semibold text-ink">{featured.symbol}</span>
                 <span className="text-xs text-faint">{featured.name}</span>
               </div>
               <div className="nums mt-1 text-2xl font-semibold tracking-tight text-ink">
@@ -101,10 +123,10 @@ export function DashboardPreview() {
               </div>
             </div>
             <div className="text-right">
-              <div className="nums text-sm font-medium text-neg">
+              <div className={cn("nums text-sm font-medium", premiumTextClass(featured.premiumPct))}>
                 {formatSignedPct(featured.premiumPct)}
               </div>
-              <div className="text-[0.7rem] text-faint">headline discount</div>
+              <div className="text-[0.7rem] text-faint">headline {isDiscount ? "discount" : "premium"}</div>
             </div>
           </div>
           <div className="mt-3">
@@ -113,7 +135,7 @@ export function DashboardPreview() {
               values={featured.spark}
               tone={tone}
               height={96}
-              ariaLabel={`${featured.symbol} price path, sample data, falling`}
+              ariaLabel={`${featured.symbol} price path${isLive ? "" : ", sample data"}`}
             />
           </div>
         </motion.div>
@@ -137,7 +159,8 @@ export function DashboardPreview() {
         </div>
 
         <motion.p variants={item} className="mt-3 px-3 text-[0.7rem] leading-relaxed text-faint">
-          Token price vs normalized reference price. Updated {DATA_AS_OF}.
+          Token price vs normalized reference price.{" "}
+          {isLive ? "Live data." : `Sample data — updated ${DATA_AS_OF}.`}
         </motion.p>
       </div>
     </motion.div>
