@@ -43,18 +43,21 @@ export class MarketService {
     }
   }
 
-  /** All supported assets. Assets whose upstream lookups fail are logged and skipped. */
+  /**
+   * All supported assets, built one at a time. Serializing (rather than firing
+   * all 6 in parallel) keeps us under provider rate limits; the provider cache
+   * makes repeat calls cheap. Assets whose upstream lookups fail are skipped.
+   */
   async getAssets(): Promise<Asset[]> {
-    const settled = await Promise.allSettled(
-      SUPPORTED_ASSETS.map((reg) => this.buildAsset(reg)),
-    );
     const assets: Asset[] = [];
-    for (const [i, r] of settled.entries()) {
-      if (r.status === 'fulfilled') assets.push(r.value);
-      else
+    for (const reg of SUPPORTED_ASSETS) {
+      try {
+        assets.push(await this.buildAsset(reg));
+      } catch (err) {
         this.logger.warn(
-          `Skipped ${SUPPORTED_ASSETS[i].symbol}: ${r.reason instanceof Error ? r.reason.message : 'unknown error'}`,
+          `Skipped ${reg.symbol}: ${err instanceof Error ? err.message : 'unknown error'}`,
         );
+      }
     }
     return assets;
   }

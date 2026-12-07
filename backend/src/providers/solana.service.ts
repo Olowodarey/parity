@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '../config/config.service';
 import { fetchJson } from '../common/http';
+import { cached } from '../common/cache';
 import type { SolanaAsset, TokenProgram } from '../contract/schemas';
 
 const TOKEN_2022_PROGRAM = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
@@ -47,6 +48,10 @@ export class SolanaService {
 
   /** Full mint metadata for a token, mapped to the SolanaAsset contract. */
   async getTokenInfo(mint: string): Promise<SolanaAsset> {
+    return cached(`sol:${mint}`, 60_000, () => this.loadTokenInfo(mint));
+  }
+
+  private async loadTokenInfo(mint: string): Promise<SolanaAsset> {
     const result = await this.rpc<{
       value?: {
         owner?: string;
