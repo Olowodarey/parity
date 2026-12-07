@@ -12,32 +12,64 @@ export interface ReferenceQuote {
 /**
  * Underlying equity reference price.
  *
- * This is the one mapping that is NOT yet pinned to a verified provider shape.
- * It fetches a configurable endpoint (REFERENCE_PRICE_URL, with `{symbol}`
- * substituted) that must return `{ price: number, asOf?: string,
- * marketStatus?: string }`. Point this at the CoinGecko RWA reference feed (or
- * any equity quote provider) and adjust the mapping below if its shape differs.
- *
- * Market status falls back to a US-market-hours calculation when the provider
- * does not supply one. If no provider is configured the request fails clearly —
- * reference prices are never invented.
+ * Preferred source is Finnhub (set FINNHUB_API_KEY): GET /quote?symbol=AAPL
+ * returns `{ c: current, t: unix seconds, ... }`. A generic REFERENCE_PRICE_URL
+ * template (returning `{ price, asOf?, marketStatus? }`) is supported as a
+ * fallback. If neither is configured the request fails clearly — reference
+ * prices are never invented. Market status falls back to a US-market-hours
+ * calculation when the provider does not supply one.
  */
 @Injectable()
 export class ReferenceService {
   constructor(private readonly config: ConfigService) {}
 
   async getReference(underlyingSymbol: string): Promise<ReferenceQuote> {
-    const template = this.config.env.REFERENCE_PRICE_URL;
-    if (!template) {
-      throw new Error(
-        'Reference price provider not configured. Set REFERENCE_PRICE_URL (template with {symbol}) to the CoinGecko RWA feed or an equity quote provider.',
+    if (this.config.env.FINNHUB_API_KEY) {
+      return this.fromFinnhub(underlyingSymbol);
+    }
+    if (this.config.env.REFERENCE_PRICE_URL) {
+      return this.fromTemplate(
+        underlyingSymbol,
+        this.config.env.REFERENCE_PRICE_URL,
       );
     }
-
-    const url = template.replace(
-      '{symbol}',
-      encodeURIComponent(underlyingSymbol),
+    throw new Error(
+      'Reference price provider not configured. Set FINNHUB_API_KEY (recommended) or REFERENCE_PRICE_URL.',
     );
+  }
+
+  private async fromFinnhub(symbol: string): Promise<ReferenceQuote> {
+    const base = this.config.env.FINNHUB_API_BASE;
+    const key = this.config.env.FINNHUB_API_KEY!;
+    const url = `${base}/quote?symbol=${encodeURIComponent(symbol)}&token=${encodeURIComponent(key)}`;
+
+    const raw = await fetchJson<{ c?: number; t?: number }>(
+      url,
+      { headers: { accept: 'application/json' } },
+      this.config.env.HTTP_TIMEOUT_MS,
+    );
+
+    const price = Number(raw.c);
+    if (!Number.isFinite(price) || price <= 0) {
+      // Finnhub returns c=0 for unknown symbols or when access is restricted.
+      throw new Error(`Finnhub returned no price for ${symbol}`);
+    }
+
+    return {
+      price,
+      asOf:
+        raw.t && raw.t > 0
+          ? new Date(raw.t * 1000).toISOString()
+          : new Date().toISOString(),
+      marketStatus: usMarketStatus(),
+    };
+  }
+
+  private async fromTemplate(
+    symbol: string,
+    template: string,
+  ): Promise<ReferenceQuote> {
+    const url = template.replace('{symbol}', encodeURIComponent(symbol));
     const raw = await fetchJson<{
       price?: unknown;
       asOf?: unknown;
@@ -51,7 +83,7 @@ export class ReferenceService {
     const price = Number(raw.price);
     if (!Number.isFinite(price) || price <= 0) {
       throw new Error(
-        `Reference provider returned no usable price for ${underlyingSymbol}`,
+        `Reference provider returned no usable price for ${symbol}`,
       );
     }
 

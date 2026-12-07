@@ -24,6 +24,11 @@ const EnvSchema = z.object({
 
   // Underlying equity reference price. Best-effort; see ReferenceService.
   // Template may contain {symbol}, e.g. https://example.com/ref/{symbol}
+  // Reference price via Finnhub (recommended): set FINNHUB_API_KEY.
+  FINNHUB_API_KEY: z.string().optional(),
+  FINNHUB_API_BASE: z.string().default('https://finnhub.io/api/v1'),
+
+  // Generic fallback: a URL template returning { price, asOf?, marketStatus? }.
   REFERENCE_PRICE_URL: z.string().optional(),
 
   // Issuer (e.g. xStocks) multiplier + corporate actions feed.
