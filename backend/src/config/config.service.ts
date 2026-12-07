@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { z } from 'zod';
+import { loadEnvFile } from './load-env';
 
 /**
  * Environment contract. Provider keys are optional so the app always boots;
@@ -47,6 +48,7 @@ export class ConfigService {
   readonly corsOrigins: string[];
 
   constructor() {
+    loadEnvFile();
     const parsed = EnvSchema.safeParse(process.env);
     if (!parsed.success) {
       this.logger.error('Invalid environment configuration');
