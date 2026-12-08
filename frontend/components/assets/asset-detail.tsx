@@ -1,0 +1,341 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { Card } from "@/components/shared/card";
+import { Badge, DemoBadge, StatusDot } from "@/components/shared/badge";
+import { Tooltip } from "@/components/shared/tooltip";
+import { AnimatedNumber } from "@/components/shared/animated-number";
+import { AreaChart } from "@/components/charts/area-chart";
+import {
+  fetchAsset,
+  fetchCorporateAction,
+  fetchSolanaAsset,
+} from "@/lib/api-client";
+import { DEMO_ASSETS, computeEffectiveCost } from "@/lib/mock-data";
+import {
+  MARKET_STATUS_LABEL,
+  formatCompactUsd,
+  formatPct,
+  formatSignedPct,
+  formatUsd,
+  shortAddress,
+} from "@/lib/format";
+import { cn } from "@/lib/cn";
+import type { Asset, CorporateAction, ReconciliationStatus, SolanaAsset } from "@/lib/types";
+
+const PRESETS = [500, 2500, 10000, 20000];
+
+const RECON: Record<ReconciliationStatus, { label: string; tone: "pos" | "warn" | "neutral" }> = {
+  consistent: { label: "Consistent", tone: "pos" },
+  attention: { label: "Attention needed", tone: "warn" },
+  unavailable: { label: "Unavailable", tone: "neutral" },
+};
+
+function signClass(pct: number) {
+  return pct > 0 ? "text-pos" : pct < 0 ? "text-neg" : "text-muted";
+}
+function premiumTone(pct: number) {
+  return pct > 0 ? "pos" : pct < 0 ? "neg" : "accent";
+}
+function statusTone(s: Asset["marketStatus"]) {
+  return s === "open" ? "pos" : s === "closed" ? "warn" : "accent";
+}
+
+export function AssetDetail({ symbol }: { symbol: string }) {
+  const known = useMemo(
+    () => DEMO_ASSETS.find((a) => a.symbol.toLowerCase() === symbol.toLowerCase()),
+    [symbol],
+  );
+
+  const [asset, setAsset] = useState<Asset | null>(known ?? null);
+  const [corp, setCorp] = useState<CorporateAction | null>(null);
+  const [solana, setSolana] = useState<SolanaAsset | null>(null);
+  const [isLive, setIsLive] = useState(false);
+  const [notional, setNotional] = useState(2500);
+
+  useEffect(() => {
+    if (!known) return;
+    let cancelled = false;
+    Promise.all([
+      fetchAsset(symbol),
+      fetchCorporateAction(symbol),
+      fetchSolanaAsset(known.mint),
+    ]).then(([a, c, s]) => {
+      if (cancelled) return;
+      if (a.data) {
+        setAsset(a.data);
+        setIsLive(!a.isDemo);
+      }
+      setCorp(c.data);
+      setSolana(s.data);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [symbol, known]);
+
+  if (!known || !asset) {
+    return (
+      <div className="py-20 text-center">
+        <p className="text-lg text-ink">“{symbol}” isn’t a supported asset.</p>
+        <Link href="/markets" className="mt-4 inline-flex items-center gap-1.5 text-accent hover:text-ink">
+          <ArrowLeft className="size-4" aria-hidden />
+          Back to markets
+        </Link>
+      </div>
+    );
+  }
+
+  const est = computeEffectiveCost(asset, notional);
+  const isDiscount = asset.premiumPct < 0;
+
+  return (
+    <div className="space-y-8">
+      <Link href="/markets" className="inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-ink">
+        <ArrowLeft className="size-4" aria-hidden />
+        Back to markets
+      </Link>
+
+      {/* Header */}
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <div className="flex items-center gap-3">
+            <h1 className="font-mono text-3xl font-semibold tracking-tight text-ink">{asset.symbol}</h1>
+            {isLive ? <StatusDot tone="pos" pulse label="Live" /> : <DemoBadge />}
+          </div>
+          <p className="mt-1 text-muted">{asset.name}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Badge tone="neutral">{asset.underlyingSymbol}</Badge>
+            <Badge tone="neutral">{asset.issuer}</Badge>
+            <Badge tone="neutral">{asset.chain}</Badge>
+            <Badge tone="neutral">{asset.tokenProgram}</Badge>
+          </div>
+        </div>
+        <div className="sm:text-right">
+          <div className="nums text-3xl font-semibold tracking-tight text-ink">{formatUsd(asset.tokenPrice)}</div>
+          <div className="nums mt-1 text-sm text-faint">reference {formatUsd(asset.referencePrice)}</div>
+          <div className="mt-2 flex items-center gap-2 sm:justify-end">
+            <span className={cn("nums text-sm font-medium", signClass(asset.premiumPct))}>
+              {formatSignedPct(asset.premiumPct)} {isDiscount ? "discount" : "premium"}
+            </span>
+            <StatusDot tone={statusTone(asset.marketStatus)} label={MARKET_STATUS_LABEL[asset.marketStatus] ?? ""} />
+          </div>
+        </div>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
+        {/* Main column */}
+        <div className="space-y-5">
+          <Card className="p-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-medium text-muted">Recent price</h2>
+              <span className="text-xs text-faint">{isLive ? "Live" : "Sample data"}</span>
+            </div>
+            <div className="mt-4">
+              <AreaChart
+                id="detail-price"
+                values={asset.spark}
+                tone={premiumTone(asset.premiumPct)}
+                height={200}
+                ariaLabel={`${asset.symbol} recent price path`}
+              />
+            </div>
+          </Card>
+
+          {/* Metrics */}
+          <Card className="p-6">
+            <h2 className="text-sm font-medium text-muted">Key metrics</h2>
+            <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+              <Metric label="Token price" value={formatUsd(asset.tokenPrice)} />
+              <Metric label="Reference price" value={formatUsd(asset.referencePrice)} />
+              <Metric label="Premium" value={formatSignedPct(asset.premiumPct)} valueClass={signClass(asset.premiumPct)} />
+              <Metric label="24h change" value={formatSignedPct(asset.change24hPct)} valueClass={signClass(asset.change24hPct)} />
+              <Metric label="Liquidity" value={formatCompactUsd(asset.liquidityUsd)} />
+              <Metric label="24h volume" value={formatCompactUsd(asset.volume24hUsd)} />
+            </dl>
+          </Card>
+
+          {/* Effective cost simulator */}
+          <Card className="p-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-medium text-muted">Effective cost simulator</h2>
+              <Badge tone="neutral">Estimate</Badge>
+            </div>
+            <div className="mt-4 flex items-center justify-between">
+              <label htmlFor="notional" className="text-sm text-muted">Transaction size</label>
+              <output htmlFor="notional" className="nums text-base font-semibold text-ink">{formatUsd(notional)}</output>
+            </div>
+            <input
+              id="notional"
+              type="range"
+              min={100}
+              max={25000}
+              step={100}
+              value={notional}
+              onChange={(e) => setNotional(Number(e.target.value))}
+              aria-valuetext={formatUsd(notional)}
+              className="mt-3 w-full accent-[var(--c-accent)]"
+            />
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {PRESETS.map((p) => (
+                <button
+                  key={p}
+                  onClick={() => setNotional(p)}
+                  aria-pressed={p === notional}
+                  className={cn(
+                    "rounded-full border px-2.5 py-1 text-xs transition-colors",
+                    p === notional ? "border-accent/50 bg-accent/10 text-accent" : "border-line text-muted hover:text-ink",
+                  )}
+                >
+                  {formatCompactUsd(p)}
+                </button>
+              ))}
+            </div>
+            <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-line pt-5 sm:grid-cols-3">
+              <Metric label="Headline premium" value={formatSignedPct(est.headlinePremiumPct)} valueClass={signClass(est.headlinePremiumPct)} />
+              <Metric
+                label="Price impact"
+                hint="How much your own trade moves the price, based on pool liquidity."
+                value={<AnimatedNumber value={est.priceImpactPct} format={(n) => formatPct(n)} />}
+              />
+              <Metric label="Fees" value={formatPct(est.feesPct)} />
+              <Metric label="Avg execution" value={<AnimatedNumber value={est.avgExecutionPrice} format={(n) => formatUsd(n)} />} />
+              <Metric
+                label="Effective premium"
+                value={<AnimatedNumber value={est.effectivePremiumPct} format={(n) => formatSignedPct(n)} />}
+                valueClass={signClass(est.effectivePremiumPct)}
+              />
+            </dl>
+            <p className="mt-4 text-xs text-faint">A simulation for illustration — not a guaranteed execution quote.</p>
+          </Card>
+        </div>
+
+        {/* Side column */}
+        <div className="space-y-5">
+          {/* Solana on-chain */}
+          <Card className="p-6">
+            <h2 className="text-sm font-medium text-muted">On-chain (Solana)</h2>
+            {solana ? (
+              <>
+                <dl className="mt-4 space-y-3 text-sm">
+                  <Row label="Mint">
+                    <span className="font-mono" title={solana.mint}>{shortAddress(solana.mint)}</span>
+                  </Row>
+                  <Row label="Program">{solana.program}</Row>
+                  <Row label="Decimals">{solana.decimals}</Row>
+                  <Row label="Scaled UI multiplier">
+                    <span className="nums">{solana.scaledUiMultiplier}</span>
+                  </Row>
+                </dl>
+                {solana.extensions.length > 0 && (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {solana.extensions.map((e) => (
+                      <Badge key={e} tone="neutral">{e}</Badge>
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="mt-4 text-sm text-faint">Reading on-chain metadata…</p>
+            )}
+          </Card>
+
+          {/* Corporate action reconciliation */}
+          <Card className="p-6">
+            <h2 className="text-sm font-medium text-muted">Corporate-action reconciliation</h2>
+            {corp ? (
+              <>
+                <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+                  <div className="rounded-lg border border-line bg-panel/60 p-3 text-center">
+                    <div className="text-xs text-faint">Issuer</div>
+                    <div className="nums mt-1 font-semibold text-ink">{corp.issuerMultiplier}</div>
+                  </div>
+                  <span
+                    className={cn(
+                      "grid size-8 place-items-center rounded-full border text-sm font-semibold",
+                      corp.status === "consistent" ? "border-pos/40 bg-pos/10 text-pos" : "border-warn/40 bg-warn/10 text-warn",
+                    )}
+                    aria-hidden
+                  >
+                    =
+                  </span>
+                  <div className="rounded-lg border border-line bg-panel/60 p-3 text-center">
+                    <div className="text-xs text-faint">On-chain</div>
+                    <div className="nums mt-1 font-semibold text-ink">{corp.onchainMultiplier}</div>
+                  </div>
+                </div>
+                <div className="mt-4 flex items-center justify-between rounded-lg border border-line px-4 py-2.5">
+                  <span className="text-sm text-muted">Reconciliation</span>
+                  <Badge tone={RECON[corp.status].tone}>{RECON[corp.status].label}</Badge>
+                </div>
+                <ol className="mt-5">
+                  {corp.events.map((ev, i) => {
+                    const last = i === corp.events.length - 1;
+                    return (
+                      <li key={ev.label} className="relative grid grid-cols-[auto_1fr] gap-3 pb-4 last:pb-0">
+                        {!last && <span aria-hidden className="absolute left-[9px] top-5 h-full w-px bg-line" />}
+                        <span
+                          className={cn(
+                            "relative z-10 grid size-5 place-items-center rounded-full border",
+                            ev.state === "active"
+                              ? "border-accent bg-accent/15 text-accent"
+                              : ev.state === "done"
+                                ? "border-pos/40 bg-pos/10 text-pos"
+                                : "border-line bg-card text-faint",
+                          )}
+                        >
+                          {ev.state === "pending" ? <span className="size-1 rounded-full bg-faint" /> : <Check className="size-3" aria-hidden />}
+                        </span>
+                        <div>
+                          <div className="text-sm text-ink">{ev.label}</div>
+                          <div className="nums text-xs text-faint">{ev.at}</div>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+                <p className="mt-2 text-xs text-faint">Metadata consistency does not establish legal ownership or full backing.</p>
+              </>
+            ) : (
+              <p className="mt-4 text-sm text-faint">Reconciling issuer and on-chain values…</p>
+            )}
+            <Link href="/methodology" className="mt-4 inline-flex items-center gap-1.5 text-sm text-accent hover:text-ink">
+              How this is calculated
+              <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Metric({
+  label,
+  value,
+  valueClass,
+  hint,
+}: {
+  label: string;
+  value: React.ReactNode;
+  valueClass?: string;
+  hint?: string;
+}) {
+  return (
+    <div>
+      <dt className="text-xs text-faint">{hint ? <Tooltip content={hint}>{label}</Tooltip> : label}</dt>
+      <dd className={cn("nums mt-1 text-base font-medium text-ink", valueClass)}>{value}</dd>
+    </div>
+  );
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <dt className="text-muted">{label}</dt>
+      <dd className="text-ink">{children}</dd>
+    </div>
+  );
+}

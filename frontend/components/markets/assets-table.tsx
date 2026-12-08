@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Sparkline } from "@/components/charts/sparkline";
 import { StatusDot } from "@/components/shared/badge";
@@ -100,10 +101,12 @@ export function AssetsTable({
           {assets.map((a) => (
             <tr key={a.symbol} className="border-b border-line/70 transition-colors last:border-0 hover:bg-card">
               <th scope="row" className="px-4 py-3 text-left font-normal">
-                <div className="flex items-center gap-2">
-                  <span className="font-mono font-medium text-ink">{a.symbol}</span>
+                <Link href={`/assets/${a.symbol}`} className="group flex items-center gap-2">
+                  <span className="font-mono font-medium text-ink transition-colors group-hover:text-accent">
+                    {a.symbol}
+                  </span>
                   <span className="truncate text-xs text-faint">{a.name}</span>
-                </div>
+                </Link>
               </th>
               <td className="nums px-4 py-3 text-right">
                 <div className="text-ink">{formatUsd(a.tokenPrice)}</div>
