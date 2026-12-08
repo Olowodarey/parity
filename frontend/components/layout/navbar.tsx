@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { Logo } from "@/components/shared/logo";
 import { ButtonLink } from "@/components/shared/button";
@@ -8,11 +9,13 @@ import { cn } from "@/lib/cn";
 
 /** On-page sections — real destinations, not invented routes. */
 const NAV_LINKS = [
-  { label: "Platform", href: "#platform" },
-  { label: "Features", href: "#demo" },
-  { label: "Methodology", href: "#methodology" },
-  { label: "Data sources", href: "#data-sources" },
-  { label: "About", href: "#about" },
+  { label: "Markets", href: "/markets" },
+  { label: "Compare", href: "/compare" },
+  { label: "Platform", href: "/#platform" },
+  { label: "Features", href: "/#demo" },
+  { label: "Methodology", href: "/#methodology" },
+  { label: "Data sources", href: "/#data-sources" },
+  { label: "About", href: "/#about" },
 ];
 
 export function Navbar() {
@@ -44,25 +47,25 @@ export function Navbar() {
       )}
     >
       <nav className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between px-6">
-        <a href="#top" className="rounded-md" aria-label="Parity, home">
+        <Link href="/" className="rounded-md" aria-label="Parity, home">
           <Logo />
-        </a>
+        </Link>
 
         <ul className="hidden items-center gap-1 lg:flex">
           {NAV_LINKS.map((link) => (
             <li key={link.href}>
-              <a
+              <Link
                 href={link.href}
                 className="rounded-md px-3 py-2 text-sm text-muted transition-colors hover:text-ink"
               >
                 {link.label}
-              </a>
+              </Link>
             </li>
           ))}
         </ul>
 
         <div className="hidden items-center gap-3 lg:flex">
-          <ButtonLink href="#markets" variant="primary" size="md">
+          <ButtonLink href="/markets" variant="primary" size="md">
             Explore markets
           </ButtonLink>
         </div>
@@ -84,18 +87,18 @@ export function Navbar() {
           <ul className="mx-auto flex w-full max-w-[1200px] flex-col gap-1 px-6 py-4">
             {NAV_LINKS.map((link) => (
               <li key={link.href}>
-                <a
+                <Link
                   href={link.href}
                   onClick={() => setOpen(false)}
                   className="block rounded-lg px-3 py-3 text-base text-muted transition-colors hover:bg-card hover:text-ink"
                 >
                   {link.label}
-                </a>
+                </Link>
               </li>
             ))}
             <li className="pt-2">
               <ButtonLink
-                href="#markets"
+                href="/markets"
                 variant="primary"
                 size="lg"
                 className="w-full"

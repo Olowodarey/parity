@@ -58,7 +58,7 @@ export function Hero() {
           </motion.p>
 
           <motion.div {...childAnim} className="mt-8 flex flex-wrap items-center gap-3">
-            <ButtonLink href="#markets" variant="primary" size="lg">
+            <ButtonLink href="/markets" variant="primary" size="lg">
               Explore markets
             </ButtonLink>
             <ButtonLink href="#how-it-works" variant="secondary" size="lg">

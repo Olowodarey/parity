@@ -58,6 +58,8 @@ export const CostEstimateSchema = z.object({
   avgExecutionPrice: z.number(),
   effectivePremiumPct: z.number(),
   poolLiquidityUsd: z.number(),
+  /** where the estimate came from: a live Jupiter route quote, or the fallback model */
+  source: z.enum(["jupiter", "model"]),
 });
 export type CostEstimate = z.infer<typeof CostEstimateSchema>;
 
@@ -89,6 +91,16 @@ export const SolanaAssetSchema = z.object({
   extensions: z.array(z.string()),
 });
 export type SolanaAsset = z.infer<typeof SolanaAssetSchema>;
+
+/** Market summary across all supported assets. */
+export const OverviewSchema = z.object({
+  assetsCount: z.number(),
+  avgPremiumPct: z.number(),
+  totalLiquidityUsd: z.number(),
+  totalVolume24hUsd: z.number(),
+  asOf: z.string(),
+});
+export type Overview = z.infer<typeof OverviewSchema>;
 
 /** Wrapper the client returns so the UI always knows the provenance of data. */
 export type DataEnvelope<T> = {
