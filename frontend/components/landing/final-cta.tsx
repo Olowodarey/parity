@@ -22,7 +22,7 @@ export function FinalCta() {
                 transparent on-chain evidence.
               </p>
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-                <ButtonLink href="#markets" variant="primary" size="lg">
+                <ButtonLink href="/markets" variant="primary" size="lg">
                   Explore Parity
                 </ButtonLink>
                 <ButtonLink href="#methodology" variant="secondary" size="lg">

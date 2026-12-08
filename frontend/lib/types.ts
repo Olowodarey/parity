@@ -90,6 +90,16 @@ export const SolanaAssetSchema = z.object({
 });
 export type SolanaAsset = z.infer<typeof SolanaAssetSchema>;
 
+/** Market summary across all supported assets. */
+export const OverviewSchema = z.object({
+  assetsCount: z.number(),
+  avgPremiumPct: z.number(),
+  totalLiquidityUsd: z.number(),
+  totalVolume24hUsd: z.number(),
+  asOf: z.string(),
+});
+export type Overview = z.infer<typeof OverviewSchema>;
+
 /** Wrapper the client returns so the UI always knows the provenance of data. */
 export type DataEnvelope<T> = {
   data: T;

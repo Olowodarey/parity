@@ -147,6 +147,15 @@ export const DEMO_TICKER: TickerItem[] = DEMO_ASSETS.map((a) => ({
   change24hPct: a.change24hPct,
 }));
 
+export const DEMO_OVERVIEW = {
+  assetsCount: DEMO_ASSETS.length,
+  avgPremiumPct:
+    Math.round((DEMO_ASSETS.reduce((s, a) => s + a.premiumPct, 0) / DEMO_ASSETS.length) * 100) / 100,
+  totalLiquidityUsd: DEMO_ASSETS.reduce((s, a) => s + a.liquidityUsd, 0),
+  totalVolume24hUsd: DEMO_ASSETS.reduce((s, a) => s + a.volume24hUsd, 0),
+  asOf: REFERENCE_AS_OF,
+};
+
 export function getDemoAsset(symbol: string): Asset {
   return DEMO_ASSETS.find((a) => a.symbol === symbol) ?? DEMO_ASSETS[0];
 }

@@ -2,6 +2,7 @@ import {
   AssetSchema,
   CorporateActionSchema,
   CostEstimateSchema,
+  OverviewSchema,
   SolanaAssetSchema,
   TickerItemSchema,
   type DataEnvelope,
@@ -10,6 +11,7 @@ import {
   DATA_AS_OF,
   DEMO_ASSETS,
   DEMO_CORPORATE_ACTION,
+  DEMO_OVERVIEW,
   DEMO_SOLANA_ASSET,
   DEMO_TICKER,
   computeEffectiveCost,
@@ -57,6 +59,15 @@ export async function fetchAssets() {
     return await live("/market/assets", z.array(AssetSchema));
   } catch (e) {
     return demo(DEMO_ASSETS, e instanceof Error ? e.message : "request failed");
+  }
+}
+
+export async function fetchOverview() {
+  if (!API_BASE) return demo(DEMO_OVERVIEW);
+  try {
+    return await live("/market/overview", OverviewSchema);
+  } catch (e) {
+    return demo(DEMO_OVERVIEW, e instanceof Error ? e.message : "request failed");
   }
 }
 
