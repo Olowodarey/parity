@@ -11,6 +11,7 @@ import { AreaChart } from "@/components/charts/area-chart";
 import {
   fetchAsset,
   fetchCorporateAction,
+  fetchCostEstimate,
   fetchSolanaAsset,
 } from "@/lib/api-client";
 import { DEMO_ASSETS, computeEffectiveCost } from "@/lib/mock-data";
@@ -23,7 +24,7 @@ import {
   shortAddress,
 } from "@/lib/format";
 import { cn } from "@/lib/cn";
-import type { Asset, CorporateAction, ReconciliationStatus, SolanaAsset } from "@/lib/types";
+import type { Asset, CorporateAction, CostEstimate, ReconciliationStatus, SolanaAsset } from "@/lib/types";
 
 const PRESETS = [500, 2500, 10000, 20000];
 
@@ -54,6 +55,7 @@ export function AssetDetail({ symbol }: { symbol: string }) {
   const [solana, setSolana] = useState<SolanaAsset | null>(null);
   const [isLive, setIsLive] = useState(false);
   const [notional, setNotional] = useState(2500);
+  const [quote, setQuote] = useState<CostEstimate | null>(null);
 
   useEffect(() => {
     if (!known) return;
@@ -76,6 +78,23 @@ export function AssetDetail({ symbol }: { symbol: string }) {
     };
   }, [symbol, known]);
 
+  // Debounced real cost quote from the backend (Jupiter). The local model below
+  // gives instant slider feedback until the matching quote arrives.
+  useEffect(() => {
+    if (!asset) return;
+    let cancelled = false;
+    const sym = asset.symbol;
+    const t = setTimeout(() => {
+      void fetchCostEstimate(sym, notional).then((env) => {
+        if (!cancelled) setQuote(env.data);
+      });
+    }, 450);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [asset, notional]);
+
   if (!known || !asset) {
     return (
       <div className="py-20 text-center">
@@ -88,7 +107,8 @@ export function AssetDetail({ symbol }: { symbol: string }) {
     );
   }
 
-  const est = computeEffectiveCost(asset, notional);
+  const localEst = computeEffectiveCost(asset, notional);
+  const est = quote && quote.notionalUsd === notional ? quote : localEst;
   const isDiscount = asset.premiumPct < 0;
 
   return (
@@ -161,7 +181,9 @@ export function AssetDetail({ symbol }: { symbol: string }) {
           <Card className="p-6">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-medium text-muted">Effective cost simulator</h2>
-              <Badge tone="neutral">Estimate</Badge>
+              <Badge tone={est.source === "jupiter" ? "accent" : "neutral"}>
+                {est.source === "jupiter" ? "Live via Jupiter" : "Model estimate"}
+              </Badge>
             </div>
             <div className="mt-4 flex items-center justify-between">
               <label htmlFor="notional" className="text-sm text-muted">Transaction size</label>
@@ -208,7 +230,11 @@ export function AssetDetail({ symbol }: { symbol: string }) {
                 valueClass={signClass(est.effectivePremiumPct)}
               />
             </dl>
-            <p className="mt-4 text-xs text-faint">A simulation for illustration — not a guaranteed execution quote.</p>
+            <p className="mt-4 text-xs text-faint">
+              {est.source === "jupiter"
+                ? "Estimated from a live Jupiter route quote — not a guaranteed execution."
+                : "A model estimate for illustration — not a guaranteed execution quote."}
+            </p>
           </Card>
         </div>
 

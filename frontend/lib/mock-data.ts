@@ -193,6 +193,7 @@ export function computeEffectiveCost(asset: Asset, notionalUsd: number): CostEst
     avgExecutionPrice: Number(avgExecutionPrice.toFixed(2)),
     effectivePremiumPct: Number(effectivePremiumPct.toFixed(2)),
     poolLiquidityUsd,
+    source: "model",
   };
 }
 

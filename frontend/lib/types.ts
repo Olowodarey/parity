@@ -58,6 +58,8 @@ export const CostEstimateSchema = z.object({
   avgExecutionPrice: z.number(),
   effectivePremiumPct: z.number(),
   poolLiquidityUsd: z.number(),
+  /** where the estimate came from: a live Jupiter route quote, or the fallback model */
+  source: z.enum(["jupiter", "model"]),
 });
 export type CostEstimate = z.infer<typeof CostEstimateSchema>;
 

@@ -23,6 +23,9 @@ const EnvSchema = z.object({
   // Solana JSON-RPC. Public endpoint by default (rate-limited).
   SOLANA_RPC_URL: z.string().default('https://api.mainnet-beta.solana.com'),
 
+  // Jupiter swap quote API (free lite tier, no key).
+  JUPITER_BASE_URL: z.string().default('https://lite-api.jup.ag/swap/v1'),
+
   // Underlying equity reference price. Best-effort; see ReferenceService.
   // Template may contain {symbol}, e.g. https://example.com/ref/{symbol}
   // Reference price via Finnhub (recommended): set FINNHUB_API_KEY.
