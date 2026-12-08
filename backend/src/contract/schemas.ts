@@ -95,6 +95,23 @@ export const SolanaAssetSchema = z.object({
 });
 export type SolanaAsset = z.infer<typeof SolanaAssetSchema>;
 
+export const SignalSchema = z.object({
+  code: z.string(),
+  title: z.string(),
+  detail: z.string(),
+  tone: z.enum(['info', 'warn']),
+});
+export type Signal = z.infer<typeof SignalSchema>;
+
+/** Plain-language explanation of an asset's current conditions, from available evidence. */
+export const ExplanationSchema = z.object({
+  symbol: z.string(),
+  signals: z.array(SignalSchema),
+  limitations: z.array(z.string()),
+  asOf: z.string(),
+});
+export type Explanation = z.infer<typeof ExplanationSchema>;
+
 export const OverviewSchema = z.object({
   assetsCount: z.number(),
   avgPremiumPct: z.number(),

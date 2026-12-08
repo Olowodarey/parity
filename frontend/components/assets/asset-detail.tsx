@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, Info } from "lucide-react";
 import { Card } from "@/components/shared/card";
 import { Badge, DemoBadge, StatusDot } from "@/components/shared/badge";
 import { Tooltip } from "@/components/shared/tooltip";
@@ -12,6 +12,7 @@ import {
   fetchAsset,
   fetchCorporateAction,
   fetchCostEstimate,
+  fetchExplanation,
   fetchSolanaAsset,
 } from "@/lib/api-client";
 import { DEMO_ASSETS, computeEffectiveCost } from "@/lib/mock-data";
@@ -24,7 +25,14 @@ import {
   shortAddress,
 } from "@/lib/format";
 import { cn } from "@/lib/cn";
-import type { Asset, CorporateAction, CostEstimate, ReconciliationStatus, SolanaAsset } from "@/lib/types";
+import type {
+  Asset,
+  CorporateAction,
+  CostEstimate,
+  Explanation,
+  ReconciliationStatus,
+  SolanaAsset,
+} from "@/lib/types";
 
 const PRESETS = [500, 2500, 10000, 20000];
 
@@ -53,6 +61,7 @@ export function AssetDetail({ symbol }: { symbol: string }) {
   const [asset, setAsset] = useState<Asset | null>(known ?? null);
   const [corp, setCorp] = useState<CorporateAction | null>(null);
   const [solana, setSolana] = useState<SolanaAsset | null>(null);
+  const [explanation, setExplanation] = useState<Explanation | null>(null);
   const [isLive, setIsLive] = useState(false);
   const [notional, setNotional] = useState(2500);
   const [quote, setQuote] = useState<CostEstimate | null>(null);
@@ -64,7 +73,8 @@ export function AssetDetail({ symbol }: { symbol: string }) {
       fetchAsset(symbol),
       fetchCorporateAction(symbol),
       fetchSolanaAsset(known.mint),
-    ]).then(([a, c, s]) => {
+      fetchExplanation(symbol),
+    ]).then(([a, c, s, e]) => {
       if (cancelled) return;
       if (a.data) {
         setAsset(a.data);
@@ -72,6 +82,7 @@ export function AssetDetail({ symbol }: { symbol: string }) {
       }
       setCorp(c.data);
       setSolana(s.data);
+      setExplanation(e.data);
     });
     return () => {
       cancelled = true;
@@ -162,6 +173,39 @@ export function AssetDetail({ symbol }: { symbol: string }) {
                 ariaLabel={`${asset.symbol} recent price path`}
               />
             </div>
+          </Card>
+
+          {/* Plain-language explanation */}
+          <Card className="p-6">
+            <h2 className="text-sm font-medium text-muted">What this means</h2>
+            {explanation ? (
+              <>
+                <ul className="mt-4 space-y-3.5">
+                  {explanation.signals.map((s) => (
+                    <li key={s.code} className="flex gap-3">
+                      <span className={cn("mt-0.5 shrink-0", s.tone === "warn" ? "text-warn" : "text-accent")}>
+                        {s.tone === "warn" ? (
+                          <AlertTriangle className="size-4" aria-hidden />
+                        ) : (
+                          <Info className="size-4" aria-hidden />
+                        )}
+                      </span>
+                      <div>
+                        <div className="text-sm font-medium text-ink">{s.title}</div>
+                        <div className="text-sm leading-relaxed text-muted">{s.detail}</div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-4 space-y-1 border-t border-line pt-3">
+                  {explanation.limitations.map((l) => (
+                    <p key={l} className="text-xs text-faint">{l}</p>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="mt-4 text-sm text-faint">Analysing conditions…</p>
+            )}
           </Card>
 
           {/* Metrics */}

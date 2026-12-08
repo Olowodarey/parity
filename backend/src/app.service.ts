@@ -14,6 +14,7 @@ export class AppService {
         'GET /effective-cost/estimate?symbol=&notional=',
         'GET /corporate-actions/:symbol',
         'GET /solana/asset/:mint',
+        'GET /explanation/:symbol',
       ],
     };
   }
