@@ -186,6 +186,30 @@ export class CoinGeckoService {
     };
   }
 
+  /** Daily token price history (timestamp + close) from the deepest pool's OHLCV. */
+  async getPriceHistory(
+    mint: string,
+    limit = 90,
+  ): Promise<{ t: number; close: number }[]> {
+    const pool = await this.getTopPool(mint).catch(() => null);
+    if (!pool?.poolAddress) return [];
+    const raw = await fetchJson<{
+      data?: { attributes?: { ohlcv_list?: number[][] } };
+    }>(
+      this.url(
+        `/onchain/networks/solana/pools/${pool.poolAddress}/ohlcv/day?limit=${limit}`,
+      ),
+      { headers: this.headers() },
+      this.config.env.HTTP_TIMEOUT_MS,
+    );
+    const list = raw.data?.attributes?.ohlcv_list ?? [];
+    return list
+      .slice()
+      .sort((a, b) => a[0] - b[0])
+      .map((r) => ({ t: r[0], close: num(r[4]) }))
+      .filter((p) => p.close > 0);
+  }
+
   private async getSparkline(
     poolAddress: string,
     limit = 12,

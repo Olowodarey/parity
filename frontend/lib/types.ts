@@ -71,6 +71,15 @@ export const ReconEventSchema = z.object({
 });
 export type ReconEvent = z.infer<typeof ReconEventSchema>;
 
+/** A recorded multiplier observation (change-log entry). */
+export const MultiplierObservationSchema = z.object({
+  at: z.string(),
+  onchainMultiplier: z.string(),
+  issuerMultiplier: z.string().nullable(),
+  status: ReconciliationStatus,
+});
+export type MultiplierObservation = z.infer<typeof MultiplierObservationSchema>;
+
 /** Issuer vs on-chain multiplier reconciliation. */
 export const CorporateActionSchema = z.object({
   symbol: z.string(),
@@ -79,6 +88,7 @@ export const CorporateActionSchema = z.object({
   onchainMultiplier: z.string(),
   status: ReconciliationStatus,
   events: z.array(ReconEventSchema),
+  changeLog: z.array(MultiplierObservationSchema),
 });
 export type CorporateAction = z.infer<typeof CorporateActionSchema>;
 
@@ -89,8 +99,53 @@ export const SolanaAssetSchema = z.object({
   decimals: z.number(),
   scaledUiMultiplier: z.string(),
   extensions: z.array(z.string()),
+  mintAuthority: z.string().nullable(),
+  freezeAuthority: z.string().nullable(),
 });
 export type SolanaAsset = z.infer<typeof SolanaAssetSchema>;
+
+export const PricePointSchema = z.object({ t: z.number(), close: z.number() });
+export type PricePoint = z.infer<typeof PricePointSchema>;
+
+/** Percentile band of premium vs reference over time, from stored snapshots. */
+export const PremiumBandSchema = z.object({
+  count: z.number(),
+  p10: z.number(),
+  p50: z.number(),
+  p90: z.number(),
+  low: z.number(),
+  high: z.number(),
+});
+export type PremiumBand = z.infer<typeof PremiumBandSchema>;
+
+/** Token price history + range stats + premium fair-value band. */
+export const HistoricalSchema = z.object({
+  symbol: z.string(),
+  points: z.array(PricePointSchema),
+  low: z.number(),
+  high: z.number(),
+  avg: z.number(),
+  premiumBand: PremiumBandSchema.nullable(),
+  asOf: z.string(),
+});
+export type Historical = z.infer<typeof HistoricalSchema>;
+
+export const SignalSchema = z.object({
+  code: z.string(),
+  title: z.string(),
+  detail: z.string(),
+  tone: z.enum(["info", "warn"]),
+});
+export type Signal = z.infer<typeof SignalSchema>;
+
+/** Plain-language explanation of an asset's current conditions, from available evidence. */
+export const ExplanationSchema = z.object({
+  symbol: z.string(),
+  signals: z.array(SignalSchema),
+  limitations: z.array(z.string()),
+  asOf: z.string(),
+});
+export type Explanation = z.infer<typeof ExplanationSchema>;
 
 /** Market summary across all supported assets. */
 export const OverviewSchema = z.object({

@@ -40,6 +40,11 @@ const EnvSchema = z.object({
   ISSUER_API_URL: z.string().optional(),
 
   HTTP_TIMEOUT_MS: z.coerce.number().default(8000),
+
+  // Postgres persistence (optional). When unset, snapshot/history features are
+  // disabled and the app still runs.
+  DATABASE_URL: z.string().optional(),
+  POLL_INTERVAL_SECONDS: z.coerce.number().default(60),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
@@ -77,5 +82,9 @@ export class ConfigService {
       throw new Error('COINGECKO_API_KEY is not configured');
     }
     return this.env.COINGECKO_API_KEY;
+  }
+
+  get persistenceEnabled(): boolean {
+    return Boolean(this.env.DATABASE_URL);
   }
 }

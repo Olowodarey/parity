@@ -76,6 +76,15 @@ export const ReconEventSchema = z.object({
 });
 export type ReconEvent = z.infer<typeof ReconEventSchema>;
 
+/** A recorded multiplier observation (for the change-log). */
+export const MultiplierObservationSchema = z.object({
+  at: z.string(),
+  onchainMultiplier: z.string(),
+  issuerMultiplier: z.string().nullable(),
+  status: ReconciliationStatus,
+});
+export type MultiplierObservation = z.infer<typeof MultiplierObservationSchema>;
+
 export const CorporateActionSchema = z.object({
   symbol: z.string(),
   summary: z.string(),
@@ -83,6 +92,8 @@ export const CorporateActionSchema = z.object({
   onchainMultiplier: z.string(),
   status: ReconciliationStatus,
   events: z.array(ReconEventSchema),
+  /** recorded multiplier changes over time (empty until snapshots accrue) */
+  changeLog: z.array(MultiplierObservationSchema),
 });
 export type CorporateAction = z.infer<typeof CorporateActionSchema>;
 
@@ -92,8 +103,56 @@ export const SolanaAssetSchema = z.object({
   decimals: z.number(),
   scaledUiMultiplier: z.string(),
   extensions: z.array(z.string()),
+  /** mint authority (can mint new supply) — null if revoked */
+  mintAuthority: z.string().nullable(),
+  /** freeze authority (can freeze token accounts) — null if none */
+  freezeAuthority: z.string().nullable(),
 });
 export type SolanaAsset = z.infer<typeof SolanaAssetSchema>;
+
+export const PricePointSchema = z.object({ t: z.number(), close: z.number() });
+export type PricePoint = z.infer<typeof PricePointSchema>;
+
+/** Percentile band of premium vs reference over time, from stored snapshots. */
+export const PremiumBandSchema = z.object({
+  count: z.number(),
+  p10: z.number(),
+  p50: z.number(),
+  p90: z.number(),
+  low: z.number(),
+  high: z.number(),
+});
+export type PremiumBand = z.infer<typeof PremiumBandSchema>;
+
+/** Token price history (from on-chain OHLCV) + simple range stats + premium band. */
+export const HistoricalSchema = z.object({
+  symbol: z.string(),
+  points: z.array(PricePointSchema),
+  low: z.number(),
+  high: z.number(),
+  avg: z.number(),
+  /** premium fair-value band from accumulated snapshots; null until enough history */
+  premiumBand: PremiumBandSchema.nullable(),
+  asOf: z.string(),
+});
+export type Historical = z.infer<typeof HistoricalSchema>;
+
+export const SignalSchema = z.object({
+  code: z.string(),
+  title: z.string(),
+  detail: z.string(),
+  tone: z.enum(['info', 'warn']),
+});
+export type Signal = z.infer<typeof SignalSchema>;
+
+/** Plain-language explanation of an asset's current conditions, from available evidence. */
+export const ExplanationSchema = z.object({
+  symbol: z.string(),
+  signals: z.array(SignalSchema),
+  limitations: z.array(z.string()),
+  asOf: z.string(),
+});
+export type Explanation = z.infer<typeof ExplanationSchema>;
 
 export const OverviewSchema = z.object({
   assetsCount: z.number(),

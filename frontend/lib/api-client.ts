@@ -2,6 +2,8 @@ import {
   AssetSchema,
   CorporateActionSchema,
   CostEstimateSchema,
+  ExplanationSchema,
+  HistoricalSchema,
   OverviewSchema,
   SolanaAssetSchema,
   TickerItemSchema,
@@ -15,8 +17,10 @@ import {
   DEMO_SOLANA_ASSET,
   DEMO_TICKER,
   computeEffectiveCost,
+  demoHistory,
   getDemoAsset,
 } from "./mock-data";
+import { computeExplanation } from "./explanation";
 import { z } from "zod";
 
 /**
@@ -108,6 +112,27 @@ export async function fetchCorporateAction(symbol: string) {
     return await live(`/corporate-actions/${symbol}`, CorporateActionSchema);
   } catch (e) {
     return demo(DEMO_CORPORATE_ACTION, e instanceof Error ? e.message : "request failed");
+  }
+}
+
+export async function fetchHistorical(symbol: string) {
+  if (!API_BASE) return demo(demoHistory(getDemoAsset(symbol)));
+  try {
+    return await live(`/historical/${symbol}`, HistoricalSchema);
+  } catch (e) {
+    return demo(demoHistory(getDemoAsset(symbol)), e instanceof Error ? e.message : "request failed");
+  }
+}
+
+export async function fetchExplanation(symbol: string) {
+  if (!API_BASE) return demo(computeExplanation(getDemoAsset(symbol)));
+  try {
+    return await live(`/explanation/${symbol}`, ExplanationSchema);
+  } catch (e) {
+    return demo(
+      computeExplanation(getDemoAsset(symbol)),
+      e instanceof Error ? e.message : "request failed",
+    );
   }
 }
 

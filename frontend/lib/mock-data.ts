@@ -2,6 +2,7 @@ import type {
   Asset,
   CorporateAction,
   CostEstimate,
+  Historical,
   SolanaAsset,
   TickerItem,
 } from "./types";
@@ -156,6 +157,26 @@ export const DEMO_OVERVIEW = {
   asOf: REFERENCE_AS_OF,
 };
 
+/** Sample price history built from an asset's sparkline, with daily timestamps. */
+export function demoHistory(asset: Asset): Historical {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const n = asset.spark.length;
+  const points = asset.spark.map((close, i) => ({
+    t: nowSec - (n - 1 - i) * 86_400,
+    close,
+  }));
+  const closes = asset.spark;
+  return {
+    symbol: asset.symbol,
+    points,
+    low: Math.min(...closes),
+    high: Math.max(...closes),
+    avg: Number((closes.reduce((s, c) => s + c, 0) / closes.length).toFixed(2)),
+    premiumBand: null,
+    asOf: new Date().toISOString(),
+  };
+}
+
 export function getDemoAsset(symbol: string): Asset {
   return DEMO_ASSETS.find((a) => a.symbol === symbol) ?? DEMO_ASSETS[0];
 }
@@ -210,6 +231,7 @@ export const DEMO_CORPORATE_ACTION: CorporateAction = {
     { label: "Values compared", at: "5 Dec 2026, 14:03 UTC", state: "done" },
     { label: "Result recorded", at: "5 Dec 2026, 14:03 UTC", state: "active" },
   ],
+  changeLog: [],
 };
 
 export const DEMO_SOLANA_ASSET: SolanaAsset = {
@@ -218,4 +240,6 @@ export const DEMO_SOLANA_ASSET: SolanaAsset = {
   decimals: 9,
   scaledUiMultiplier: "1.000000",
   extensions: ["Scaled UI Amount", "Metadata Pointer", "Permanent Delegate", "Transfer Hook"],
+  mintAuthority: null,
+  freezeAuthority: "A4Md9yKpVQ3RxStocksFreezeAuth11111111111111",
 };
