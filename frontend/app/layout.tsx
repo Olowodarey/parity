@@ -48,13 +48,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${GeistSans.variable} ${GeistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
-        {/* Flags that JS is available, so scroll-reveal can hide-then-reveal.
-            Without it, all .reveal content stays visible (no-JS safe). */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: "document.documentElement.classList.add('js')",
-          }}
-        />
         <a href="#top" className="skip-link">
           Skip to content
         </a>

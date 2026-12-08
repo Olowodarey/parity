@@ -185,17 +185,19 @@ body {
 /* Scroll reveal — visible by default; the hidden start applies ONLY when JS is
  * present (html.js, set by an inline script before paint), so content is fully
  * visible with scripting off (Floor 7). Animates transform/opacity only. */
-.js .reveal {
-  opacity: 0;
-  transform: translateY(14px);
-  transition: opacity 600ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
-  transition-delay: var(--reveal-delay, 0ms);
-  will-change: opacity, transform;
-}
-.js .reveal.is-visible {
-  opacity: 1;
-  transform: none;
+@media (scripting: enabled) {
+  .reveal {
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 600ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: var(--reveal-delay, 0ms);
+    will-change: opacity, transform;
+  }
+  .reveal.is-visible {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* SVG line-draw for charts; also disabled under reduced motion below. */
@@ -207,9 +209,11 @@ body {
     stroke-dashoffset: 0;
   }
 }
-.js .chart-draw {
-  stroke-dasharray: var(--draw-length, 1000);
-  animation: draw-line 1200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+@media (scripting: enabled) {
+  .chart-draw {
+    stroke-dasharray: var(--draw-length, 1000);
+    animation: draw-line 1200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
 }
 
 /* Reduced motion — content is complete and still without animation (Floor 7) */
