@@ -58,7 +58,12 @@ export class SolanaService {
         data?: {
           program?: string;
           parsed?: {
-            info?: { decimals?: number; extensions?: ParsedExtension[] };
+            info?: {
+              decimals?: number;
+              extensions?: ParsedExtension[];
+              mintAuthority?: string | null;
+              freezeAuthority?: string | null;
+            };
           };
         };
       };
@@ -85,6 +90,8 @@ export class SolanaService {
         .map((e) => e.extension)
         .filter((e): e is string => Boolean(e) && e !== 'mint')
         .map((e) => EXTENSION_LABELS[e] ?? humanize(e)),
+      mintAuthority: info.mintAuthority ?? null,
+      freezeAuthority: info.freezeAuthority ?? null,
     };
   }
 

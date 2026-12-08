@@ -13,6 +13,7 @@ import {
   fetchCorporateAction,
   fetchCostEstimate,
   fetchExplanation,
+  fetchHistorical,
   fetchSolanaAsset,
 } from "@/lib/api-client";
 import { DEMO_ASSETS, computeEffectiveCost } from "@/lib/mock-data";
@@ -30,6 +31,7 @@ import type {
   CorporateAction,
   CostEstimate,
   Explanation,
+  Historical,
   ReconciliationStatus,
   SolanaAsset,
 } from "@/lib/types";
@@ -62,6 +64,7 @@ export function AssetDetail({ symbol }: { symbol: string }) {
   const [corp, setCorp] = useState<CorporateAction | null>(null);
   const [solana, setSolana] = useState<SolanaAsset | null>(null);
   const [explanation, setExplanation] = useState<Explanation | null>(null);
+  const [historical, setHistorical] = useState<Historical | null>(null);
   const [isLive, setIsLive] = useState(false);
   const [notional, setNotional] = useState(2500);
   const [quote, setQuote] = useState<CostEstimate | null>(null);
@@ -74,7 +77,8 @@ export function AssetDetail({ symbol }: { symbol: string }) {
       fetchCorporateAction(symbol),
       fetchSolanaAsset(known.mint),
       fetchExplanation(symbol),
-    ]).then(([a, c, s, e]) => {
+      fetchHistorical(symbol),
+    ]).then(([a, c, s, e, h]) => {
       if (cancelled) return;
       if (a.data) {
         setAsset(a.data);
@@ -83,6 +87,7 @@ export function AssetDetail({ symbol }: { symbol: string }) {
       setCorp(c.data);
       setSolana(s.data);
       setExplanation(e.data);
+      setHistorical(h.data);
     });
     return () => {
       cancelled = true;
@@ -161,18 +166,32 @@ export function AssetDetail({ symbol }: { symbol: string }) {
         <div className="space-y-5">
           <Card className="p-6">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-medium text-muted">Recent price</h2>
-              <span className="text-xs text-faint">{isLive ? "Live" : "Sample data"}</span>
+              <h2 className="text-sm font-medium text-muted">Price history</h2>
+              <span className="text-xs text-faint">
+                {historical ? `${historical.points.length}d · ` : ""}
+                {isLive ? "Live" : "Sample"}
+              </span>
             </div>
             <div className="mt-4">
               <AreaChart
                 id="detail-price"
-                values={asset.spark}
+                values={historical?.points.length ? historical.points.map((p) => p.close) : asset.spark}
                 tone={premiumTone(asset.premiumPct)}
                 height={200}
-                ariaLabel={`${asset.symbol} recent price path`}
+                ariaLabel={`${asset.symbol} price history`}
               />
             </div>
+            {historical && (
+              <dl className="mt-4 grid grid-cols-3 gap-4 border-t border-line pt-4">
+                <Metric label="Low" value={formatUsd(historical.low)} />
+                <Metric label="Average" value={formatUsd(historical.avg)} />
+                <Metric label="High" value={formatUsd(historical.high)} />
+              </dl>
+            )}
+            <p className="mt-4 text-xs text-faint">
+              Token price history. A premium fair-value band (percentile of premium vs reference
+              over time) builds from stored snapshots — coming with the persistence layer.
+            </p>
           </Card>
 
           {/* Plain-language explanation */}
@@ -312,6 +331,35 @@ export function AssetDetail({ symbol }: { symbol: string }) {
             )}
           </Card>
 
+          {/* Asset integrity / health */}
+          {solana && (
+            <Card className="p-6">
+              <h2 className="text-sm font-medium text-muted">Asset integrity</h2>
+              <ul className="mt-4">
+                {integrityControls(solana).map((c) => (
+                  <li
+                    key={c.label}
+                    className="flex items-start justify-between gap-4 border-b border-line/70 py-2.5 last:border-0"
+                  >
+                    <span className="text-sm text-muted">{c.label}</span>
+                    <span
+                      className={cn(
+                        "text-right text-sm",
+                        c.tone === "warn" ? "text-warn" : c.tone === "pos" ? "text-pos" : "text-muted",
+                      )}
+                    >
+                      {c.note}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-xs text-faint">
+                On-chain token controls common to compliant issuers — not proof of backing, solvency
+                or redemption rights.
+              </p>
+            </Card>
+          )}
+
           {/* Corporate action reconciliation */}
           <Card className="p-6">
             <h2 className="text-sm font-medium text-muted">Corporate-action reconciliation</h2>
@@ -399,6 +447,18 @@ function Metric({
       <dd className={cn("nums mt-1 text-base font-medium text-ink", valueClass)}>{value}</dd>
     </div>
   );
+}
+
+function integrityControls(s: SolanaAsset) {
+  const has = (name: string) => s.extensions.includes(name);
+  return [
+    { label: "Mint authority", note: s.mintAuthority ? "Set — new supply can be minted" : "Revoked — supply fixed", tone: s.mintAuthority ? "warn" : "pos" },
+    { label: "Freeze authority", note: s.freezeAuthority ? "Set — accounts can be frozen" : "None", tone: s.freezeAuthority ? "warn" : "pos" },
+    { label: "Permanent delegate", note: has("Permanent Delegate") ? "Present — a delegate can move tokens" : "None", tone: has("Permanent Delegate") ? "warn" : "pos" },
+    { label: "Transfer hook", note: has("Transfer Hook") ? "Present — transfers run issuer logic" : "None", tone: has("Transfer Hook") ? "warn" : "info" },
+    { label: "Pausable", note: has("Pausable") ? "Present — transfers can be paused" : "None", tone: has("Pausable") ? "warn" : "info" },
+    { label: "Default account state", note: has("Default Account State") ? "Present — new accounts may need issuer action" : "Open", tone: "info" },
+  ];
 }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {

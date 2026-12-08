@@ -92,8 +92,26 @@ export const SolanaAssetSchema = z.object({
   decimals: z.number(),
   scaledUiMultiplier: z.string(),
   extensions: z.array(z.string()),
+  /** mint authority (can mint new supply) — null if revoked */
+  mintAuthority: z.string().nullable(),
+  /** freeze authority (can freeze token accounts) — null if none */
+  freezeAuthority: z.string().nullable(),
 });
 export type SolanaAsset = z.infer<typeof SolanaAssetSchema>;
+
+export const PricePointSchema = z.object({ t: z.number(), close: z.number() });
+export type PricePoint = z.infer<typeof PricePointSchema>;
+
+/** Token price history (from on-chain OHLCV) + simple range stats. */
+export const HistoricalSchema = z.object({
+  symbol: z.string(),
+  points: z.array(PricePointSchema),
+  low: z.number(),
+  high: z.number(),
+  avg: z.number(),
+  asOf: z.string(),
+});
+export type Historical = z.infer<typeof HistoricalSchema>;
 
 export const SignalSchema = z.object({
   code: z.string(),
