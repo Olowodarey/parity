@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { CoinGeckoService } from '../providers/coingecko.service';
+import { SnapshotService } from '../persistence/snapshot.service';
 import { findBySymbol } from '../assets/assets.registry';
 import { HistoricalSchema, type Historical } from '../contract/schemas';
 
@@ -16,13 +17,19 @@ import { HistoricalSchema, type Historical } from '../contract/schemas';
  */
 @Injectable()
 export class HistoricalService {
-  constructor(private readonly coingecko: CoinGeckoService) {}
+  constructor(
+    private readonly coingecko: CoinGeckoService,
+    private readonly snapshots: SnapshotService,
+  ) {}
 
   async getHistory(symbol: string, days = 90): Promise<Historical> {
     const reg = findBySymbol(symbol);
     if (!reg) throw new NotFoundException(`Unknown symbol: ${symbol}`);
 
-    const points = await this.coingecko.getPriceHistory(reg.mint, days);
+    const [points, premiumBand] = await Promise.all([
+      this.coingecko.getPriceHistory(reg.mint, days),
+      this.snapshots.getPremiumBand(reg.symbol),
+    ]);
     if (points.length === 0) {
       throw new BadGatewayException(
         `No price history available for ${reg.symbol}`,
@@ -36,6 +43,7 @@ export class HistoricalService {
       low: round2(Math.min(...closes)),
       high: round2(Math.max(...closes)),
       avg: round2(closes.reduce((s, c) => s + c, 0) / closes.length),
+      premiumBand,
       asOf: new Date().toISOString(),
     });
   }

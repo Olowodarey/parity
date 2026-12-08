@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ScheduleModule } from '@nestjs/schedule';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ConfigModule } from './config/config.module';
@@ -7,15 +8,18 @@ import { EffectiveCostModule } from './effective-cost/effective-cost.module';
 import { IntegrityModule } from './integrity/integrity.module';
 import { ExplanationModule } from './explanation/explanation.module';
 import { HistoricalModule } from './historical/historical.module';
+import { PersistenceModule } from './persistence/persistence.module';
 
 @Module({
   imports: [
     ConfigModule,
+    ScheduleModule.forRoot(),
     MarketModule,
     EffectiveCostModule,
     IntegrityModule,
     ExplanationModule,
     HistoricalModule,
+    PersistenceModule,
   ],
   controllers: [AppController],
   providers: [AppService],

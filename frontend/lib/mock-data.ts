@@ -172,6 +172,7 @@ export function demoHistory(asset: Asset): Historical {
     low: Math.min(...closes),
     high: Math.max(...closes),
     avg: Number((closes.reduce((s, c) => s + c, 0) / closes.length).toFixed(2)),
+    premiumBand: null,
     asOf: new Date().toISOString(),
   };
 }
@@ -230,6 +231,7 @@ export const DEMO_CORPORATE_ACTION: CorporateAction = {
     { label: "Values compared", at: "5 Dec 2026, 14:03 UTC", state: "done" },
     { label: "Result recorded", at: "5 Dec 2026, 14:03 UTC", state: "active" },
   ],
+  changeLog: [],
 };
 
 export const DEMO_SOLANA_ASSET: SolanaAsset = {

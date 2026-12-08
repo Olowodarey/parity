@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { SolanaService } from '../providers/solana.service';
 import { IssuerService } from '../providers/issuer.service';
+import { SnapshotService } from '../persistence/snapshot.service';
 import { findBySymbol } from '../assets/assets.registry';
 import {
   CorporateActionSchema,
@@ -16,6 +17,7 @@ export class IntegrityService {
   constructor(
     private readonly solana: SolanaService,
     private readonly issuer: IssuerService,
+    private readonly snapshots: SnapshotService,
   ) {}
 
   async getCorporateAction(symbol: string): Promise<CorporateAction> {
@@ -43,6 +45,16 @@ export class IntegrityService {
       ? issuerInfo.events
       : defaultTimeline(status);
 
+    // Record this observation (deduped) and read the resulting change-log.
+    await this.snapshots.recordMultiplier(
+      reg.symbol,
+      reg.mint,
+      onchainMultiplier,
+      issuerInfo.multiplier,
+      status,
+    );
+    const changeLog = await this.snapshots.getMultiplierHistory(reg.symbol);
+
     return CorporateActionSchema.parse({
       symbol: reg.symbol,
       summary: issuerInfo.summary,
@@ -50,6 +62,7 @@ export class IntegrityService {
       onchainMultiplier,
       status,
       events,
+      changeLog,
     });
   }
 
