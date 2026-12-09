@@ -174,6 +174,44 @@ export const CostQuerySchema = z.object({
 });
 export type CostQuery = z.infer<typeof CostQuerySchema>;
 
+/** One chain's trading picture for a tokenized stock (all from CoinGecko). */
+export const VenueSchema = z.object({
+  network: z.string(), // GeckoTerminal network slug, e.g. "solana"
+  networkLabel: z.string(), // display name, e.g. "Solana"
+  address: z.string(), // token address on this chain
+  price: z.number(), // deepest-pool price, USD
+  liquidityUsd: z.number(), // total reserve across this chain's pools
+  poolCount: z.number(),
+  volume24hUsd: z.number(),
+  /** price gap vs the deepest (reference) venue; null for the deepest itself */
+  deviationPct: z.number().nullable(),
+  /** whether this chain's liquidity can plausibly absorb the requested size */
+  sufficientLiquidity: z.boolean(),
+});
+export type Venue = z.infer<typeof VenueSchema>;
+
+/** A tokenized stock priced across every chain it trades on. */
+export const VenueComparisonSchema = z.object({
+  symbol: z.string(),
+  name: z.string(),
+  underlyingSymbol: z.string(),
+  notionalUsd: z.number(),
+  /** the deepest-liquidity chain, taken as the reference price */
+  deepestNetwork: z.string(),
+  /** venues, deepest liquidity first */
+  venues: z.array(VenueSchema),
+  /** max price spread across venues with real liquidity; null if only one */
+  spreadPct: z.number().nullable(),
+  asOf: z.string(),
+});
+export type VenueComparison = z.infer<typeof VenueComparisonSchema>;
+
+/** GET /venues/:symbol query. */
+export const VenueQuerySchema = z.object({
+  notional: z.coerce.number().positive().max(100_000_000).default(1000),
+});
+export type VenueQuery = z.infer<typeof VenueQuerySchema>;
+
 /** Which way the effective premium must cross the threshold to fire. */
 export const AlertDirection = z.enum(['below', 'above']);
 export type AlertDirection = z.infer<typeof AlertDirection>;

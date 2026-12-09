@@ -8,6 +8,7 @@ import {
   PriceAlertSchema,
   SolanaAssetSchema,
   TickerItemSchema,
+  VenueComparisonSchema,
   type CreateAlert,
   type DataEnvelope,
   type PriceAlert,
@@ -21,6 +22,7 @@ import {
   DEMO_TICKER,
   computeEffectiveCost,
   demoHistory,
+  demoVenues,
   getDemoAsset,
 } from "./mock-data";
 import { computeExplanation } from "./explanation";
@@ -172,6 +174,19 @@ export async function createAlert(
       asOf: "live",
       error: e instanceof Error ? e.message : "request failed",
     };
+  }
+}
+
+export async function fetchVenues(symbol: string, notionalUsd = 1000) {
+  if (!API_BASE) return demo(demoVenues(getDemoAsset(symbol), notionalUsd));
+  try {
+    const params = new URLSearchParams({ notional: String(notionalUsd) });
+    return await live(`/venues/${symbol}?${params}`, VenueComparisonSchema);
+  } catch (e) {
+    return demo(
+      demoVenues(getDemoAsset(symbol), notionalUsd),
+      e instanceof Error ? e.message : "request failed",
+    );
   }
 }
 

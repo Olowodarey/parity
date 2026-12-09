@@ -10,6 +10,7 @@ import { ExplanationModule } from './explanation/explanation.module';
 import { HistoricalModule } from './historical/historical.module';
 import { PersistenceModule } from './persistence/persistence.module';
 import { AlertModule } from './alerts/alert.module';
+import { VenuesModule } from './venues/venues.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { AlertModule } from './alerts/alert.module';
     HistoricalModule,
     PersistenceModule,
     AlertModule,
+    VenuesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
