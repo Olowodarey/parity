@@ -19,6 +19,10 @@ const EnvSchema = z.object({
     .default('https://pro-api.coingecko.com/api/v3'),
   COINGECKO_API_KEY: z.string().optional(),
   COINGECKO_API_KEY_HEADER: z.string().default('x-cg-pro-api-key'),
+  // Case-insensitive substring used to discover the tokenized-stock universe
+  // from CoinGecko's coin list (matched against id + name). Tunable so the
+  // catalog filter can be corrected against the live data without a code change.
+  COINGECKO_XSTOCKS_MATCH: z.string().default('xstock'),
 
   // Solana JSON-RPC. Public endpoint by default (rate-limited).
   SOLANA_RPC_URL: z.string().default('https://api.mainnet-beta.solana.com'),

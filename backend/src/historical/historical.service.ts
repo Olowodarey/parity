@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { CoinGeckoService } from '../providers/coingecko.service';
 import { SnapshotService } from '../persistence/snapshot.service';
-import { findBySymbol } from '../assets/assets.registry';
+import { AssetRegistryService } from '../assets/asset-registry.service';
 import { HistoricalSchema, type Historical } from '../contract/schemas';
 
 /**
@@ -20,10 +20,11 @@ export class HistoricalService {
   constructor(
     private readonly coingecko: CoinGeckoService,
     private readonly snapshots: SnapshotService,
+    private readonly registry: AssetRegistryService,
   ) {}
 
   async getHistory(symbol: string, days = 90): Promise<Historical> {
-    const reg = findBySymbol(symbol);
+    const reg = await this.registry.findBySymbol(symbol);
     if (!reg) throw new NotFoundException(`Unknown symbol: ${symbol}`);
 
     const [points, premiumBand] = await Promise.all([
