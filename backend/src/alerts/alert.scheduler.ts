@@ -49,6 +49,13 @@ export class AlertScheduler implements OnModuleInit {
       if (eff === undefined) {
         try {
           const est = await this.cost.estimate(alert.symbol, alert.notionalUsd);
+          // Can't evaluate an effective-premium alert without a reference.
+          if (est.effectivePremiumPct == null) {
+            this.logger.warn(
+              `Alert eval skipped ${pair}: effective premium unavailable (no reference)`,
+            );
+            continue;
+          }
           eff = est.effectivePremiumPct;
           effByPair.set(pair, eff);
         } catch (e) {

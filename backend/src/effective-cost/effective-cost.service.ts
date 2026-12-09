@@ -57,8 +57,15 @@ export class EffectiveCostService {
     const avgExecutionPrice = notionalUsd / tokensReceived;
     // Jupiter reports price impact as a fraction (0.0012 = 0.12%).
     const priceImpactPct = Math.max(0, quote.priceImpactPct * 100);
+    // Premium vs reference only when the equity reference is available.
     const effectivePremiumPct =
-      ((avgExecutionPrice - asset.referencePrice) / asset.referencePrice) * 100;
+      asset.referencePrice != null && asset.referencePrice !== 0
+        ? round2(
+            ((avgExecutionPrice - asset.referencePrice) /
+              asset.referencePrice) *
+              100,
+          )
+        : null;
     // Total execution cost over the mid price, minus impact, is attributed to fees/spread.
     const totalOverMidPct = asset.tokenPrice
       ? ((avgExecutionPrice - asset.tokenPrice) / asset.tokenPrice) * 100
@@ -74,7 +81,7 @@ export class EffectiveCostService {
       priceImpactPct: round2(priceImpactPct),
       feesPct: round2(feesPct),
       avgExecutionPrice: round2(avgExecutionPrice),
-      effectivePremiumPct: round2(effectivePremiumPct),
+      effectivePremiumPct,
       poolLiquidityUsd: asset.liquidityUsd,
       source: 'jupiter',
     });
@@ -89,10 +96,14 @@ export class EffectiveCostService {
     const feesPct = 0.3;
     const avgExecutionPrice =
       asset.tokenPrice * (1 + (priceImpactPct + feesPct) / 100);
-    const effectivePremiumPct = asset.referencePrice
-      ? ((avgExecutionPrice - asset.referencePrice) / asset.referencePrice) *
-        100
-      : 0;
+    const effectivePremiumPct =
+      asset.referencePrice != null && asset.referencePrice !== 0
+        ? round2(
+            ((avgExecutionPrice - asset.referencePrice) /
+              asset.referencePrice) *
+              100,
+          )
+        : null;
 
     return CostEstimateSchema.parse({
       symbol: asset.symbol,
@@ -103,7 +114,7 @@ export class EffectiveCostService {
       priceImpactPct: round2(priceImpactPct),
       feesPct,
       avgExecutionPrice: round2(avgExecutionPrice),
-      effectivePremiumPct: round2(effectivePremiumPct),
+      effectivePremiumPct,
       poolLiquidityUsd,
       source: 'model',
     });

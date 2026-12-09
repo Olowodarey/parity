@@ -7,7 +7,10 @@ import {
 import { ConfigService } from '../config/config.service';
 import { CoinGeckoService } from '../providers/coingecko.service';
 import { SolanaService } from '../providers/solana.service';
-import { ReferenceService } from '../providers/reference.service';
+import {
+  ReferenceService,
+  usMarketStatus,
+} from '../providers/reference.service';
 import { AssetRegistryService } from '../assets/asset-registry.service';
 import { type SupportedAsset } from '../assets/assets.registry';
 import {
@@ -89,8 +92,12 @@ export class MarketService {
   async getOverview(): Promise<Overview> {
     const assets = await this.getAssets();
     const count = assets.length;
-    const avgPremium = count
-      ? assets.reduce((s, a) => s + a.premiumPct, 0) / count
+    // Average only over assets with a known premium (reference available).
+    const priced = assets
+      .map((a) => a.premiumPct)
+      .filter((p): p is number => p != null);
+    const avgPremium = priced.length
+      ? priced.reduce((s, p) => s + p, 0) / priced.length
       : 0;
     return OverviewSchema.parse({
       assetsCount: count,
@@ -106,20 +113,32 @@ export class MarketService {
   }
 
   private async buildAsset(reg: SupportedAsset): Promise<Asset> {
-    const [market, sol, ref] = await Promise.all([
-      this.coingecko.getTokenMarket(reg.mint, reg.coingeckoId),
-      this.solana.getTokenInfo(reg.mint),
-      this.reference.getReference(reg.underlyingSymbol),
-    ]);
+    // Price is required; a token with no market isn't worth listing.
+    const market = await this.coingecko.getTokenMarket(
+      reg.mint,
+      reg.coingeckoId,
+    );
+    if (!(market.tokenPriceUsd > 0)) {
+      throw new Error('no market price');
+    }
+    // Solana metadata and the equity reference are both best-effort: the public
+    // RPC rate-limits heavy discovery and the reference provider may be down, so
+    // a failure defaults the metadata (xStocks are Token-2022, multiplier 1) and
+    // marks the premium unavailable rather than dropping the whole row.
+    const sol = await this.solana.getTokenInfo(reg.mint).catch(() => null);
+    const ref = await this.reference
+      .getReference(reg.underlyingSymbol)
+      .catch(() => null);
 
     // The token may track `multiplier` underlying shares; normalize the
     // reference to the same basis before comparing.
-    const multiplier = parseFloat(sol.scaledUiMultiplier) || 1;
-    const normalizedReference = ref.price * multiplier;
-    const premiumPct = normalizedReference
-      ? ((market.tokenPriceUsd - normalizedReference) / normalizedReference) *
-        100
-      : 0;
+    const multiplier = parseFloat(sol?.scaledUiMultiplier ?? '1') || 1;
+    const normalizedReference = ref ? ref.price * multiplier : null;
+    const premiumPct =
+      normalizedReference != null && normalizedReference !== 0
+        ? ((market.tokenPriceUsd - normalizedReference) / normalizedReference) *
+          100
+        : null;
 
     return AssetSchema.parse({
       symbol: reg.symbol,
@@ -128,16 +147,17 @@ export class MarketService {
       issuer: reg.issuer,
       chain: reg.chain,
       mint: reg.mint,
-      tokenProgram: sol.program,
+      tokenProgram: sol?.program ?? 'Token-2022',
       tokenPrice: market.tokenPriceUsd,
-      referencePrice: round2(normalizedReference),
-      premiumPct: round2(premiumPct),
+      referencePrice:
+        normalizedReference != null ? round2(normalizedReference) : null,
+      premiumPct: premiumPct != null ? round2(premiumPct) : null,
       change24hPct: round2(market.change24hPct),
       liquidityUsd: Math.round(market.liquidityUsd),
       volume24hUsd: Math.round(market.volume24hUsd),
-      marketStatus: ref.marketStatus,
+      marketStatus: ref ? ref.marketStatus : usMarketStatus(),
       spark: market.spark,
-      referenceAsOf: ref.asOf,
+      referenceAsOf: ref ? ref.asOf : null,
     });
   }
 }

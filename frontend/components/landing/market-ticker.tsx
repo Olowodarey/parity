@@ -12,7 +12,8 @@ type State =
   | { phase: "ready"; items: TickerItem[]; isDemo: boolean; asOf: string; error?: string }
   | { phase: "empty" };
 
-function premiumClass(pct: number) {
+function premiumClass(pct: number | null) {
+  if (pct == null) return "text-muted";
   return pct > 0 ? "text-pos" : pct < 0 ? "text-neg" : "text-muted";
 }
 

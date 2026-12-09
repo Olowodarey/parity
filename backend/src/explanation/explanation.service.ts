@@ -52,7 +52,7 @@ function buildSignals(asset: Asset): Signal[] {
       detail:
         'The reference equity market is not in a regular session; the token keeps trading, so the reference may be a prior-session price.',
     });
-  } else {
+  } else if (asset.referenceAsOf) {
     const ageMin = (Date.now() - Date.parse(asset.referenceAsOf)) / 60_000;
     if (Number.isFinite(ageMin) && ageMin > STALE_REFERENCE_MIN) {
       signals.push({
@@ -74,7 +74,10 @@ function buildSignals(asset: Asset): Signal[] {
     });
   }
 
-  if (Math.abs(asset.premiumPct) >= NOTABLE_PREMIUM_PCT) {
+  if (
+    asset.premiumPct != null &&
+    Math.abs(asset.premiumPct) >= NOTABLE_PREMIUM_PCT
+  ) {
     const isPrem = asset.premiumPct > 0;
     signals.push({
       code: 'notable_premium',

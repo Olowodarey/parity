@@ -15,10 +15,12 @@ export type SortKey =
   | "volume24hUsd";
 export type SortDir = "asc" | "desc";
 
-function signClass(pct: number) {
+function signClass(pct: number | null) {
+  if (pct == null) return "text-muted";
   return pct > 0 ? "text-pos" : pct < 0 ? "text-neg" : "text-muted";
 }
-function premiumTone(pct: number) {
+function premiumTone(pct: number | null) {
+  if (pct == null) return "accent";
   return pct > 0 ? "pos" : pct < 0 ? "neg" : "accent";
 }
 function statusTone(status: Asset["marketStatus"]) {

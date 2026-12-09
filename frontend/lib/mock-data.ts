@@ -151,7 +151,7 @@ export const DEMO_TICKER: TickerItem[] = DEMO_ASSETS.map((a) => ({
 export const DEMO_OVERVIEW = {
   assetsCount: DEMO_ASSETS.length,
   avgPremiumPct:
-    Math.round((DEMO_ASSETS.reduce((s, a) => s + a.premiumPct, 0) / DEMO_ASSETS.length) * 100) / 100,
+    Math.round((DEMO_ASSETS.reduce((s, a) => s + (a.premiumPct ?? 0), 0) / DEMO_ASSETS.length) * 100) / 100,
   totalLiquidityUsd: DEMO_ASSETS.reduce((s, a) => s + a.liquidityUsd, 0),
   totalVolume24hUsd: DEMO_ASSETS.reduce((s, a) => s + a.volume24hUsd, 0),
   asOf: REFERENCE_AS_OF,
@@ -201,7 +201,11 @@ export function computeEffectiveCost(asset: Asset, notionalUsd: number): CostEst
 
   const avgExecutionPrice = asset.tokenPrice * (1 + (priceImpactPct + feesPct) / 100);
   const effectivePremiumPct =
-    ((avgExecutionPrice - asset.referencePrice) / asset.referencePrice) * 100;
+    asset.referencePrice != null && asset.referencePrice !== 0
+      ? Number(
+          (((avgExecutionPrice - asset.referencePrice) / asset.referencePrice) * 100).toFixed(2),
+        )
+      : null;
 
   return {
     symbol: asset.symbol,
@@ -212,7 +216,7 @@ export function computeEffectiveCost(asset: Asset, notionalUsd: number): CostEst
     priceImpactPct: Number(priceImpactPct.toFixed(2)),
     feesPct,
     avgExecutionPrice: Number(avgExecutionPrice.toFixed(2)),
-    effectivePremiumPct: Number(effectivePremiumPct.toFixed(2)),
+    effectivePremiumPct,
     poolLiquidityUsd,
     source: "model",
   };

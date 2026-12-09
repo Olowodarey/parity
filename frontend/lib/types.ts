@@ -25,14 +25,16 @@ export const AssetSchema = z.object({
   mint: z.string(), // Solana mint address
   tokenProgram: z.enum(["Token-2022", "SPL Token"]),
   tokenPrice: z.number(), // USD, on-chain market price
-  referencePrice: z.number(), // USD, normalized underlying reference
-  premiumPct: z.number(), // (tokenPrice - referencePrice) / referencePrice * 100
+  // null when the underlying equity reference couldn't be fetched — the token
+  // still lists with its on-chain price; the premium is simply unavailable.
+  referencePrice: z.number().nullable(), // USD, normalized underlying reference
+  premiumPct: z.number().nullable(), // (tokenPrice - referencePrice) / referencePrice * 100
   change24hPct: z.number(),
   liquidityUsd: z.number(),
   volume24hUsd: z.number(),
   marketStatus: MarketStatus,
   spark: z.array(z.number()).min(2), // recent price path for the sparkline
-  referenceAsOf: z.string(), // ISO timestamp of the reference price
+  referenceAsOf: z.string().nullable(), // ISO timestamp of the reference price
 });
 export type Asset = z.infer<typeof AssetSchema>;
 
@@ -40,8 +42,8 @@ export type Asset = z.infer<typeof AssetSchema>;
 export const TickerItemSchema = z.object({
   symbol: z.string(),
   tokenPrice: z.number(),
-  referencePrice: z.number(),
-  premiumPct: z.number(),
+  referencePrice: z.number().nullable(),
+  premiumPct: z.number().nullable(),
   change24hPct: z.number(),
 });
 export type TickerItem = z.infer<typeof TickerItemSchema>;
@@ -50,13 +52,13 @@ export type TickerItem = z.infer<typeof TickerItemSchema>;
 export const CostEstimateSchema = z.object({
   symbol: z.string(),
   notionalUsd: z.number(),
-  referencePrice: z.number(),
+  referencePrice: z.number().nullable(),
   tokenPrice: z.number(),
-  headlinePremiumPct: z.number(),
+  headlinePremiumPct: z.number().nullable(),
   priceImpactPct: z.number(),
   feesPct: z.number(),
   avgExecutionPrice: z.number(),
-  effectivePremiumPct: z.number(),
+  effectivePremiumPct: z.number().nullable(),
   poolLiquidityUsd: z.number(),
   /** where the estimate came from: a live Jupiter route quote, or the fallback model */
   source: z.enum(["jupiter", "model"]),

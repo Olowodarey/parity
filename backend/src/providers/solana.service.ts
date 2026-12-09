@@ -46,9 +46,11 @@ export class SolanaService {
     return body.result;
   }
 
-  /** Full mint metadata for a token, mapped to the SolanaAsset contract. */
+  /** Full mint metadata for a token, mapped to the SolanaAsset contract. Cached
+   * for 30 min: mint metadata (program, decimals, multiplier, authorities) is
+   * near-static and the public RPC rate-limits heavy repeated reads. */
   async getTokenInfo(mint: string): Promise<SolanaAsset> {
-    return cached(`sol:${mint}`, 60_000, () => this.loadTokenInfo(mint));
+    return cached(`sol:${mint}`, 30 * 60_000, () => this.loadTokenInfo(mint));
   }
 
   private async loadTokenInfo(mint: string): Promise<SolanaAsset> {

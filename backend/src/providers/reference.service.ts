@@ -24,10 +24,31 @@ export interface ReferenceQuote {
 export class ReferenceService {
   constructor(private readonly config: ConfigService) {}
 
+  // Circuit breaker: once the provider fails, short-circuit for a cooldown so a
+  // page build of many assets doesn't each wait out the network timeout.
+  private breakerOpenUntil = 0;
+  private static readonly BREAKER_MS = 30_000;
+
   async getReference(underlyingSymbol: string): Promise<ReferenceQuote> {
-    return cached(`ref:${underlyingSymbol}`, 30_000, () =>
-      this.loadReference(underlyingSymbol),
-    );
+    if (Date.now() < this.breakerOpenUntil) {
+      throw new Error('Reference provider unavailable (circuit open)');
+    }
+    return cached(`ref:${underlyingSymbol}`, 30_000, async () => {
+      try {
+        const quote = await this.loadReference(underlyingSymbol);
+        this.breakerOpenUntil = 0; // healthy again
+        return quote;
+      } catch (err) {
+        this.breakerOpenUntil = Date.now() + ReferenceService.BREAKER_MS;
+        throw err;
+      }
+    });
+  }
+
+  /** Short timeout, no retry: reference is best-effort, so fail fast and let the
+   * caller build the asset without a premium rather than stalling the page. */
+  private get refTimeoutMs(): number {
+    return Math.min(this.config.env.HTTP_TIMEOUT_MS, 5000);
   }
 
   private async loadReference(
@@ -55,7 +76,8 @@ export class ReferenceService {
     const raw = await fetchJson<{ c?: number; t?: number }>(
       url,
       { headers: { accept: 'application/json' } },
-      this.config.env.HTTP_TIMEOUT_MS,
+      this.refTimeoutMs,
+      0,
     );
 
     const price = Number(raw.c);
@@ -83,11 +105,7 @@ export class ReferenceService {
       price?: unknown;
       asOf?: unknown;
       marketStatus?: unknown;
-    }>(
-      url,
-      { headers: { accept: 'application/json' } },
-      this.config.env.HTTP_TIMEOUT_MS,
-    );
+    }>(url, { headers: { accept: 'application/json' } }, this.refTimeoutMs, 0);
 
     const price = Number(raw.price);
     if (!Number.isFinite(price) || price <= 0) {

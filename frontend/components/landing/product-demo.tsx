@@ -17,7 +17,8 @@ const OPTIONS = ["TSLAx", "AAPLx", "NVDAx", "GOOGLx"];
 const PRESETS = [500, 2500, 10000, 20000];
 const CURVE_SIZES = [250, 500, 1000, 2500, 5000, 10000, 20000, 25000];
 
-function signClass(pct: number) {
+function signClass(pct: number | null) {
+  if (pct == null) return "text-muted";
   return pct > 0 ? "text-pos" : pct < 0 ? "text-neg" : "text-ink";
 }
 
@@ -47,11 +48,11 @@ export function ProductDemo() {
   const asset = useMemo(() => DEMO_ASSETS.find((a) => a.symbol === symbol) ?? DEMO_ASSETS[1], [symbol]);
   const est = useMemo(() => computeEffectiveCost(asset, notional), [asset, notional]);
   const curve = useMemo(
-    () => CURVE_SIZES.map((s) => computeEffectiveCost(asset, s).effectivePremiumPct),
+    () => CURVE_SIZES.map((s) => computeEffectiveCost(asset, s).effectivePremiumPct ?? 0),
     [asset],
   );
 
-  const headlineIsDiscount = est.headlinePremiumPct < 0;
+  const headlineIsDiscount = (est.headlinePremiumPct ?? 0) < 0;
 
   const controls = (
     <div className="rounded-xl border border-line bg-panel/60 p-5">
@@ -135,7 +136,7 @@ export function ProductDemo() {
         <div className="rounded-lg border border-accent/30 bg-accent/5 px-4 py-3">
           <div className="text-xs text-faint">Estimated effective premium</div>
           <div className={cn("nums mt-1 text-xl font-semibold", signClass(est.effectivePremiumPct))}>
-            <AnimatedNumber value={est.effectivePremiumPct} format={(n) => formatSignedPct(n)} />
+            <AnimatedNumber value={est.effectivePremiumPct ?? 0} format={(n) => formatSignedPct(n)} />
           </div>
         </div>
       </div>
@@ -182,7 +183,7 @@ export function ProductDemo() {
         </Metric>
         <Metric label="Effective premium">
           <span className={signClass(est.effectivePremiumPct)}>
-            <AnimatedNumber value={est.effectivePremiumPct} format={(n) => formatSignedPct(n)} />
+            <AnimatedNumber value={est.effectivePremiumPct ?? 0} format={(n) => formatSignedPct(n)} />
           </span>
         </Metric>
         <Metric label="Data timestamp">{DATA_AS_OF}</Metric>
@@ -197,7 +198,7 @@ export function ProductDemo() {
           <AreaChart
             id="cost-curve"
             values={curve}
-            tone={est.effectivePremiumPct >= 0 ? "pos" : "neg"}
+            tone={(est.effectivePremiumPct ?? 0) >= 0 ? "pos" : "neg"}
             height={150}
             animate={false}
             ariaLabel="Effective premium rising as transaction size increases, sample data"

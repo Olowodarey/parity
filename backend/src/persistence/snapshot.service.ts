@@ -20,6 +20,9 @@ export class SnapshotService {
 
   async recordSnapshot(a: Asset): Promise<void> {
     if (!this.db.enabled) return;
+    // A premium snapshot needs a reference; skip assets whose reference was
+    // unavailable (nothing meaningful to record for the fair-value band).
+    if (a.premiumPct == null || a.referencePrice == null) return;
     await this.db.query(
       `INSERT INTO premium_snapshot
         (symbol, token_price, reference_price, premium_pct, liquidity_usd, market_status)
