@@ -4,6 +4,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '../config/config.service';
 import { CoinGeckoService } from '../providers/coingecko.service';
 import { SolanaService } from '../providers/solana.service';
 import { ReferenceService } from '../providers/reference.service';
@@ -23,6 +24,7 @@ export class MarketService {
   private readonly logger = new Logger(MarketService.name);
 
   constructor(
+    private readonly config: ConfigService,
     private readonly coingecko: CoinGeckoService,
     private readonly solana: SolanaService,
     private readonly reference: ReferenceService,
@@ -42,24 +44,33 @@ export class MarketService {
   }
 
   /**
-   * The whole discovered asset universe, built one at a time. Serializing
-   * (rather than firing every asset in parallel) keeps us under provider rate
-   * limits; the provider cache makes repeat calls cheap. Assets whose upstream
+   * A bounded page of the discovered universe, built with limited concurrency.
+   *
+   * The discovered catalog can be hundreds of assets, so building every one
+   * serially per request is infeasible and would trip provider rate limits. We
+   * build the first MARKET_ASSET_LIMIT assets, MARKET_BUILD_CONCURRENCY at a
+   * time; the provider cache makes repeat calls cheap. Assets whose upstream
    * lookups fail are skipped, so a bad mint drops that row rather than the list.
    */
   async getAssets(): Promise<Asset[]> {
     const universe = await this.registry.list();
-    const assets: Asset[] = [];
-    for (const reg of universe) {
-      try {
-        assets.push(await this.buildAsset(reg));
-      } catch (err) {
-        this.logger.warn(
-          `Skipped ${reg.symbol}: ${err instanceof Error ? err.message : 'unknown error'}`,
-        );
-      }
-    }
-    return assets;
+    const page = universe.slice(0, this.config.env.MARKET_ASSET_LIMIT);
+    const built = await mapWithConcurrency(
+      page,
+      this.config.env.MARKET_BUILD_CONCURRENCY,
+      async (reg) => {
+        try {
+          return await this.buildAsset(reg);
+        } catch (err) {
+          this.logger.warn(
+            `Skipped ${reg.symbol}: ${err instanceof Error ? err.message : 'unknown error'}`,
+          );
+          return null;
+        }
+      },
+    );
+    // Preserve the registry's order (seed first, then alphabetical).
+    return built.filter((a): a is Asset => a !== null);
   }
 
   async getTicker(): Promise<TickerItem[]> {
@@ -133,4 +144,29 @@ export class MarketService {
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
+}
+
+/**
+ * Map over items with at most `limit` promises in flight, preserving input
+ * order in the result. A small worker pool: each worker pulls the next index
+ * until the queue is drained.
+ */
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  limit: number,
+  fn: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let next = 0;
+  const workers = Array.from(
+    { length: Math.min(limit, items.length) },
+    async () => {
+      while (next < items.length) {
+        const i = next++;
+        results[i] = await fn(items[i], i);
+      }
+    },
+  );
+  await Promise.all(workers);
+  return results;
 }
