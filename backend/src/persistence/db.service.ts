@@ -107,5 +107,19 @@ export class DbService implements OnModuleInit, OnModuleDestroy {
     await pool.query(
       `CREATE INDEX IF NOT EXISTS idx_alert_email ON price_alert (email);`,
     );
+    // Latest fully-built market row per asset, refreshed by the background
+    // snapshot job so /market/assets can serve the whole universe from the DB
+    // instead of building every asset live per request.
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS market_asset (
+        symbol TEXT PRIMARY KEY,
+        liquidity_usd DOUBLE PRECISION NOT NULL DEFAULT 0,
+        data JSONB NOT NULL,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+    `);
+    await pool.query(
+      `CREATE INDEX IF NOT EXISTS idx_market_asset_liq ON market_asset (liquidity_usd DESC);`,
+    );
   }
 }

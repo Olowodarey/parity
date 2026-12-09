@@ -12,6 +12,7 @@ import {
   usMarketStatus,
 } from '../providers/reference.service';
 import { AssetRegistryService } from '../assets/asset-registry.service';
+import { MarketCacheService } from '../persistence/market-cache.service';
 import { type SupportedAsset } from '../assets/assets.registry';
 import {
   AssetSchema,
@@ -32,6 +33,7 @@ export class MarketService {
     private readonly solana: SolanaService,
     private readonly reference: ReferenceService,
     private readonly registry: AssetRegistryService,
+    private readonly cache: MarketCacheService,
   ) {}
 
   async getAsset(symbol: string): Promise<Asset> {
@@ -47,6 +49,19 @@ export class MarketService {
   }
 
   /**
+   * The market list. Served from the background-filled cache when it's warm
+   * (the whole universe in one query, deepest liquidity first); otherwise a
+   * bounded live build so a cold start still returns something.
+   */
+  async getAssets(): Promise<Asset[]> {
+    if (this.cache.enabled) {
+      const cached = await this.cache.listLatest();
+      if (cached.length > 0) return cached;
+    }
+    return this.buildUniverseLive();
+  }
+
+  /**
    * A bounded page of the discovered universe, built with limited concurrency.
    *
    * The discovered catalog can be hundreds of assets, so building every one
@@ -55,7 +70,7 @@ export class MarketService {
    * time; the provider cache makes repeat calls cheap. Assets whose upstream
    * lookups fail are skipped, so a bad mint drops that row rather than the list.
    */
-  async getAssets(): Promise<Asset[]> {
+  async buildUniverseLive(): Promise<Asset[]> {
     const universe = await this.registry.list();
     const page = universe.slice(0, this.config.env.MARKET_ASSET_LIMIT);
     const built = await mapWithConcurrency(
@@ -74,6 +89,11 @@ export class MarketService {
     );
     // Preserve the registry's order (seed first, then alphabetical).
     return built.filter((a): a is Asset => a !== null);
+  }
+
+  /** Build one asset by registry entry (used by the background snapshot job). */
+  async buildOne(reg: SupportedAsset): Promise<Asset> {
+    return this.buildAsset(reg);
   }
 
   async getTicker(): Promise<TickerItem[]> {

@@ -9,6 +9,7 @@ import { IntegrityModule } from './integrity/integrity.module';
 import { ExplanationModule } from './explanation/explanation.module';
 import { HistoricalModule } from './historical/historical.module';
 import { PersistenceModule } from './persistence/persistence.module';
+import { MarketCacheModule } from './market-cache/market-cache.module';
 import { AlertModule } from './alerts/alert.module';
 import { VenuesModule } from './venues/venues.module';
 
@@ -22,6 +23,7 @@ import { VenuesModule } from './venues/venues.module';
     ExplanationModule,
     HistoricalModule,
     PersistenceModule,
+    MarketCacheModule,
     AlertModule,
     VenuesModule,
   ],
