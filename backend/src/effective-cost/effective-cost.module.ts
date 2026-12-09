@@ -8,5 +8,6 @@ import { EffectiveCostController } from './effective-cost.controller';
   imports: [MarketModule, ProvidersModule],
   controllers: [EffectiveCostController],
   providers: [EffectiveCostService],
+  exports: [EffectiveCostService],
 })
 export class EffectiveCostModule {}
