@@ -157,6 +157,38 @@ export const OverviewSchema = z.object({
 });
 export type Overview = z.infer<typeof OverviewSchema>;
 
+/** Which way the effective premium must cross the threshold to fire. */
+export const AlertDirection = z.enum(["below", "above"]);
+export type AlertDirection = z.infer<typeof AlertDirection>;
+
+export const AlertStatus = z.enum(["active", "triggered", "canceled"]);
+export type AlertStatus = z.infer<typeof AlertStatus>;
+
+/** POST /alerts body — watch an asset's effective premium at a given size. */
+export const CreateAlertSchema = z.object({
+  email: z.email().max(254),
+  symbol: z.string().min(1).max(16),
+  notionalUsd: z.number().positive().max(100_000_000),
+  thresholdPct: z.number().min(-100).max(1000),
+  direction: AlertDirection.default("below"),
+});
+export type CreateAlert = z.infer<typeof CreateAlertSchema>;
+
+/** A stored price alert as returned by the API. */
+export const PriceAlertSchema = z.object({
+  token: z.string(),
+  email: z.string(),
+  symbol: z.string(),
+  notionalUsd: z.number(),
+  thresholdPct: z.number(),
+  direction: AlertDirection,
+  status: AlertStatus,
+  lastEffectivePct: z.number().nullable(),
+  createdAt: z.string(),
+  triggeredAt: z.string().nullable(),
+});
+export type PriceAlert = z.infer<typeof PriceAlertSchema>;
+
 /** Wrapper the client returns so the UI always knows the provenance of data. */
 export type DataEnvelope<T> = {
   data: T;

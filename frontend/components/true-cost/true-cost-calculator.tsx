@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Card } from "@/components/shared/card";
 import { Button } from "@/components/shared/button";
 import { Badge, StatusDot } from "@/components/shared/badge";
-import { fetchAssets, fetchCostEstimate } from "@/lib/api-client";
+import { createAlert, fetchAssets, fetchCostEstimate } from "@/lib/api-client";
 import { DATA_AS_OF, DEMO_ASSETS, computeEffectiveCost, getDemoAsset } from "@/lib/mock-data";
 import { formatUsd, formatSignedPct, formatCompactUsd } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -317,7 +317,7 @@ export function TrueCostCalculator() {
         </Card>
       </section>
 
-      <AlertSignup symbol={symbol} />
+      <AlertSignup symbol={symbol} notionalUsd={amount} />
     </div>
   );
 }
@@ -343,27 +343,53 @@ function Row({ label, value, total }: { label: string; value: string; total?: bo
   );
 }
 
+type AlertState =
+  | { kind: "idle" }
+  | { kind: "saving" }
+  | { kind: "saved"; message: string }
+  | { kind: "error"; message: string };
+
 /**
- * Alerts are the retention hook but the backend route does not exist yet, so
- * this is an honest preview: it captures intent without claiming a live service.
+ * Alerts the user when an asset's true cost at their size crosses +1%. The alert
+ * is stored by the backend (POST /alerts); email delivery is the one piece still
+ * on the roadmap, so the confirmation says so rather than over-promising.
  */
-function AlertSignup({ symbol }: { symbol: string }) {
+function AlertSignup({ symbol, notionalUsd }: { symbol: string; notionalUsd: number }) {
   const [email, setEmail] = useState("");
-  const [done, setDone] = useState(false);
+  const [state, setState] = useState<AlertState>({ kind: "idle" });
   const inputRef = useRef<HTMLInputElement>(null);
 
   const submit = useCallback(
-    (e: React.FormEvent) => {
+    async (e: React.FormEvent) => {
       e.preventDefault();
       if (!email.includes("@")) {
         inputRef.current?.focus();
         return;
       }
-      setDone(true);
+      setState({ kind: "saving" });
+      const res = await createAlert({
+        email,
+        symbol,
+        notionalUsd,
+        thresholdPct: 1,
+        direction: "below",
+      });
+      if (res.error) {
+        setState({ kind: "error", message: res.error });
+        return;
+      }
       setEmail("");
+      setState({
+        kind: "saved",
+        message: res.isDemo
+          ? `Preview only — alerts aren't connected in this environment, so nothing was stored.`
+          : `Saved. We'll watch ${symbol}'s true cost at ${formatCompactUsd(notionalUsd)} and flag it under +1%. Email delivery is coming soon.`,
+      });
     },
-    [email],
+    [email, symbol, notionalUsd],
   );
+
+  const saving = state.kind === "saving";
 
   return (
     <section>
@@ -373,11 +399,13 @@ function AlertSignup({ symbol }: { symbol: string }) {
             Get told when the price is actually fair.
           </h2>
           <p className="mt-1.5 text-muted">
-            {done
-              ? `Noted. You will be first in line for ${symbol} alerts when they launch.`
-              : `Leave your email and we will tell you when ${symbol}'s true cost drops under +1%, not just its headline price.`}
+            {state.kind === "saved"
+              ? state.message
+              : `Leave your email and we will tell you when ${symbol}'s true cost at ${formatCompactUsd(notionalUsd)} drops under +1%, not just its headline price.`}
           </p>
-          <p className="mt-2 text-xs text-faint">Alerts are on the roadmap, not live yet.</p>
+          {state.kind === "error" && (
+            <p className="mt-2 text-sm text-neg">Could not save your alert: {state.message}</p>
+          )}
         </div>
         <form onSubmit={submit} className="flex flex-wrap gap-2.5">
           <input
@@ -387,10 +415,11 @@ function AlertSignup({ symbol }: { symbol: string }) {
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@email.com"
             aria-label="Your email"
-            className="h-12 min-w-[14rem] flex-1 rounded-xl border border-line-strong bg-card px-4 text-ink placeholder:text-faint transition-colors hover:border-accent/60 focus-visible:border-accent"
+            disabled={saving}
+            className="h-12 min-w-[14rem] flex-1 rounded-xl border border-line-strong bg-card px-4 text-ink placeholder:text-faint transition-colors hover:border-accent/60 focus-visible:border-accent disabled:opacity-60"
           />
-          <Button type="submit" size="lg">
-            Notify me
+          <Button type="submit" size="lg" disabled={saving}>
+            {saving ? "Saving…" : "Notify me"}
           </Button>
         </form>
       </Card>
