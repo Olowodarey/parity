@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 /** On-page sections — real destinations, not invented routes. */
 const NAV_LINKS = [
   { label: "Markets", href: "/markets" },
+  { label: "True cost", href: "/true-cost" },
   { label: "Compare", href: "/compare" },
   { label: "Platform", href: "/#platform" },
   { label: "Features", href: "/#demo" },
