@@ -20,11 +20,13 @@ const item: Variants = {
   show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } },
 };
 
-function premiumTone(pct: number) {
+function premiumTone(pct: number | null) {
+  if (pct == null) return "accent";
   return pct > 0 ? "pos" : pct < 0 ? "neg" : "accent";
 }
 
-function premiumTextClass(pct: number) {
+function premiumTextClass(pct: number | null) {
+  if (pct == null) return "text-muted";
   return pct > 0 ? "text-pos" : pct < 0 ? "text-neg" : "text-muted";
 }
 
@@ -82,7 +84,7 @@ export function DashboardPreview() {
   const featured = assets.find((a) => a.symbol === "TSLAx") ?? assets[0];
   const rows = assets.slice(0, 5);
   const tone = premiumTone(featured.premiumPct);
-  const isDiscount = featured.premiumPct < 0;
+  const isDiscount = (featured.premiumPct ?? 0) < 0;
 
   return (
     <motion.div

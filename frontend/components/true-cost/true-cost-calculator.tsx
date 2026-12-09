@@ -15,9 +15,12 @@ const DEFAULT_SYMBOL = "AAPLx";
 const DEFAULT_AMOUNT = 2500;
 
 /** Sign-aware tone: a premium is a cost (amber), a discount is in your favour (green). */
-function premiumTone(pct: number): "warn" | "pos" {
+function premiumTone(pct: number | null): "warn" | "pos" | "muted" {
+  if (pct == null) return "muted";
   return pct > 0 ? "warn" : "pos";
 }
+
+const toneClass = { warn: "text-warn", pos: "text-pos", muted: "text-muted" } as const;
 
 export function TrueCostCalculator() {
   const [assets, setAssets] = useState<Asset[]>(DEMO_ASSETS);
@@ -69,12 +72,18 @@ export function TrueCostCalculator() {
   // The ranked table applies the same transparent model to every asset at the
   // current size — live asset data in, model impact out — sorted cheapest first.
   const ranked = useMemo(() => {
+    // Assets with a known effective premium rank first (cheapest at top);
+    // those without a reference (premium unavailable) fall to the bottom.
+    const rank = (v: number | null) => (v == null ? Infinity : v);
     return assets
       .map((a) => ({ asset: a, est: computeEffectiveCost(a, amount) }))
-      .sort((x, y) => x.est.effectivePremiumPct - y.est.effectivePremiumPct);
+      .sort((x, y) => rank(x.est.effectivePremiumPct) - rank(y.est.effectivePremiumPct));
   }, [assets, amount]);
 
-  const extraPct = estimate.effectivePremiumPct - estimate.headlinePremiumPct;
+  const extraPct =
+    estimate.effectivePremiumPct != null && estimate.headlinePremiumPct != null
+      ? estimate.effectivePremiumPct - estimate.headlinePremiumPct
+      : null;
 
   return (
     <div className="space-y-20 sm:space-y-28">
@@ -181,16 +190,28 @@ export function TrueCostCalculator() {
               <div
                 className={cn(
                   "font-mono text-5xl font-semibold leading-none tabular-nums sm:text-6xl",
-                  premiumTone(estimate.effectivePremiumPct) === "warn" ? "text-warn" : "text-pos",
+                  toneClass[premiumTone(estimate.effectivePremiumPct)],
                 )}
               >
                 {formatSignedPct(estimate.effectivePremiumPct)}
               </div>
-              <p className="mt-3 text-muted">
-                over the real stock. That is{" "}
-                <span className="font-medium text-neg">{formatSignedPct(extraPct)}</span> more than
-                the screen premium.
-              </p>
+              {estimate.effectivePremiumPct == null ? (
+                <p className="mt-3 text-muted">
+                  Premium unavailable — no equity reference for {estimate.symbol} right now.
+                  Execution cost below is still live.
+                </p>
+              ) : (
+                <p className="mt-3 text-muted">
+                  over the real stock.{" "}
+                  {extraPct != null && (
+                    <>
+                      That is{" "}
+                      <span className="font-medium text-neg">{formatSignedPct(extraPct)}</span> more
+                      than the screen premium.
+                    </>
+                  )}
+                </p>
+              )}
             </div>
 
             <dl className="px-6 pb-2">
@@ -270,7 +291,10 @@ export function TrueCostCalculator() {
             </thead>
             <tbody>
               {ranked.map(({ asset, est }) => {
-                const gap = est.effectivePremiumPct - est.headlinePremiumPct;
+                const gap =
+                  est.effectivePremiumPct != null && est.headlinePremiumPct != null
+                    ? est.effectivePremiumPct - est.headlinePremiumPct
+                    : null;
                 const isSel = asset.symbol === symbol;
                 return (
                   <tr
@@ -291,15 +315,19 @@ export function TrueCostCalculator() {
                     <td
                       className={cn(
                         "px-5 py-4 text-right font-mono font-medium tabular-nums",
-                        premiumTone(est.effectivePremiumPct) === "warn" ? "text-warn" : "text-pos",
+                        toneClass[premiumTone(est.effectivePremiumPct)],
                       )}
                     >
                       {formatSignedPct(est.effectivePremiumPct)}
                     </td>
                     <td className="px-5 py-4 text-right">
-                      <span className="inline-block rounded-full bg-neg/10 px-2.5 py-1 font-mono text-xs text-neg">
-                        {formatSignedPct(gap)}
-                      </span>
+                      {gap != null ? (
+                        <span className="inline-block rounded-full bg-neg/10 px-2.5 py-1 font-mono text-xs text-neg">
+                          {formatSignedPct(gap)}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-faint">—</span>
+                      )}
                     </td>
                     <td
                       className={cn(

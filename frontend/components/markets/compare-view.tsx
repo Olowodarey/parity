@@ -16,7 +16,8 @@ import type { Asset } from "@/lib/types";
 
 const PRESETS = [500, 2500, 10000];
 
-function signClass(pct: number) {
+function signClass(pct: number | null) {
+  if (pct == null) return "text-muted";
   return pct > 0 ? "text-pos" : pct < 0 ? "text-neg" : "text-muted";
 }
 

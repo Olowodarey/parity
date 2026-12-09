@@ -44,10 +44,12 @@ const RECON: Record<ReconciliationStatus, { label: string; tone: "pos" | "warn" 
   unavailable: { label: "Unavailable", tone: "neutral" },
 };
 
-function signClass(pct: number) {
+function signClass(pct: number | null) {
+  if (pct == null) return "text-muted";
   return pct > 0 ? "text-pos" : pct < 0 ? "text-neg" : "text-muted";
 }
-function premiumTone(pct: number) {
+function premiumTone(pct: number | null) {
+  if (pct == null) return "accent";
   return pct > 0 ? "pos" : pct < 0 ? "neg" : "accent";
 }
 function statusTone(s: Asset["marketStatus"]) {
@@ -125,7 +127,7 @@ export function AssetDetail({ symbol }: { symbol: string }) {
 
   const localEst = computeEffectiveCost(asset, notional);
   const est = quote && quote.notionalUsd === notional ? quote : localEst;
-  const isDiscount = asset.premiumPct < 0;
+  const isDiscount = (asset.premiumPct ?? 0) < 0;
 
   return (
     <div className="space-y-8">
@@ -308,7 +310,13 @@ export function AssetDetail({ symbol }: { symbol: string }) {
               <Metric label="Avg execution" value={<AnimatedNumber value={est.avgExecutionPrice} format={(n) => formatUsd(n)} />} />
               <Metric
                 label="Effective premium"
-                value={<AnimatedNumber value={est.effectivePremiumPct} format={(n) => formatSignedPct(n)} />}
+                value={
+                  est.effectivePremiumPct == null ? (
+                    formatSignedPct(null)
+                  ) : (
+                    <AnimatedNumber value={est.effectivePremiumPct} format={(n) => formatSignedPct(n)} />
+                  )
+                }
                 valueClass={signClass(est.effectivePremiumPct)}
               />
             </dl>

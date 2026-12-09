@@ -33,22 +33,24 @@ export const AssetSchema = z.object({
   mint: z.string(),
   tokenProgram: TokenProgram,
   tokenPrice: z.number(),
-  referencePrice: z.number(),
-  premiumPct: z.number(),
+  // null when the underlying equity reference couldn't be fetched (the token
+  // still lists with its on-chain price; the premium is simply unavailable).
+  referencePrice: z.number().nullable(),
+  premiumPct: z.number().nullable(),
   change24hPct: z.number(),
   liquidityUsd: z.number(),
   volume24hUsd: z.number(),
   marketStatus: MarketStatus,
   spark: z.array(z.number()).min(2),
-  referenceAsOf: z.string(),
+  referenceAsOf: z.string().nullable(),
 });
 export type Asset = z.infer<typeof AssetSchema>;
 
 export const TickerItemSchema = z.object({
   symbol: z.string(),
   tokenPrice: z.number(),
-  referencePrice: z.number(),
-  premiumPct: z.number(),
+  referencePrice: z.number().nullable(),
+  premiumPct: z.number().nullable(),
   change24hPct: z.number(),
 });
 export type TickerItem = z.infer<typeof TickerItemSchema>;
@@ -56,13 +58,15 @@ export type TickerItem = z.infer<typeof TickerItemSchema>;
 export const CostEstimateSchema = z.object({
   symbol: z.string(),
   notionalUsd: z.number(),
-  referencePrice: z.number(),
+  // null when the equity reference is unavailable — execution cost is still
+  // computed (impact + fees), only the premium-vs-reference figures are absent.
+  referencePrice: z.number().nullable(),
   tokenPrice: z.number(),
-  headlinePremiumPct: z.number(),
+  headlinePremiumPct: z.number().nullable(),
   priceImpactPct: z.number(),
   feesPct: z.number(),
   avgExecutionPrice: z.number(),
-  effectivePremiumPct: z.number(),
+  effectivePremiumPct: z.number().nullable(),
   poolLiquidityUsd: z.number(),
   /** where the estimate came from: a live Jupiter route quote, or the fallback model */
   source: z.enum(['jupiter', 'model']),
