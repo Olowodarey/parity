@@ -159,6 +159,33 @@ export const OverviewSchema = z.object({
 });
 export type Overview = z.infer<typeof OverviewSchema>;
 
+/** One chain's trading picture for a tokenized stock (all from CoinGecko). */
+export const VenueSchema = z.object({
+  network: z.string(),
+  networkLabel: z.string(),
+  address: z.string(),
+  price: z.number(),
+  liquidityUsd: z.number(),
+  poolCount: z.number(),
+  volume24hUsd: z.number(),
+  deviationPct: z.number().nullable(), // vs the deepest venue; null for it
+  sufficientLiquidity: z.boolean(), // can plausibly absorb the requested size
+});
+export type Venue = z.infer<typeof VenueSchema>;
+
+/** A tokenized stock priced across every chain it trades on. */
+export const VenueComparisonSchema = z.object({
+  symbol: z.string(),
+  name: z.string(),
+  underlyingSymbol: z.string(),
+  notionalUsd: z.number(),
+  deepestNetwork: z.string(), // deepest-liquidity chain = reference price
+  venues: z.array(VenueSchema), // deepest liquidity first
+  spreadPct: z.number().nullable(),
+  asOf: z.string(),
+});
+export type VenueComparison = z.infer<typeof VenueComparisonSchema>;
+
 /** Which way the effective premium must cross the threshold to fire. */
 export const AlertDirection = z.enum(["below", "above"]);
 export type AlertDirection = z.infer<typeof AlertDirection>;

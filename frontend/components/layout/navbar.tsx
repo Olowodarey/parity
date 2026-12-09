@@ -11,6 +11,7 @@ import { cn } from "@/lib/cn";
 const NAV_LINKS = [
   { label: "Markets", href: "/markets" },
   { label: "True cost", href: "/true-cost" },
+  { label: "Across chains", href: "/venues" },
   { label: "Compare", href: "/compare" },
   { label: "Platform", href: "/#platform" },
   { label: "Features", href: "/#demo" },

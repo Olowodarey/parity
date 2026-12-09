@@ -5,6 +5,7 @@ import type {
   Historical,
   SolanaAsset,
   TickerItem,
+  VenueComparison,
 } from "./types";
 
 /**
@@ -219,6 +220,43 @@ export function computeEffectiveCost(asset: Asset, notionalUsd: number): CostEst
     effectivePremiumPct,
     poolLiquidityUsd,
     source: "model",
+  };
+}
+
+/**
+ * Sample cross-chain venue comparison. Illustrative shape only — the live
+ * endpoint builds this from CoinGecko (per-chain pools). Models the real
+ * pattern: Solana is the deep market; other chains are thin and mispriced.
+ */
+export function demoVenues(asset: Asset, notionalUsd: number): VenueComparison {
+  const base = asset.tokenPrice;
+  const rows = [
+    { network: "solana", networkLabel: "Solana", liq: asset.liquidityUsd, dev: 0 },
+    { network: "eth", networkLabel: "Ethereum", liq: 5_800, dev: 1.3 },
+    { network: "bsc", networkLabel: "BNB Chain", liq: 2_200, dev: -2.0 },
+    { network: "arbitrum", networkLabel: "Arbitrum", liq: 110, dev: -18.4 },
+    { network: "ton", networkLabel: "TON", liq: 18, dev: -31.0 },
+  ];
+  const venues = rows.map((r) => ({
+    network: r.network,
+    networkLabel: r.networkLabel,
+    address: "demo",
+    price: Number((base * (1 + r.dev / 100)).toFixed(2)),
+    liquidityUsd: r.liq,
+    poolCount: r.liq > 1_000 ? 4 : 1,
+    volume24hUsd: Math.round(r.liq * 0.3),
+    deviationPct: r.network === "solana" ? null : r.dev,
+    sufficientLiquidity: r.liq >= notionalUsd,
+  }));
+  return {
+    symbol: asset.symbol,
+    name: asset.name,
+    underlyingSymbol: asset.underlyingSymbol,
+    notionalUsd,
+    deepestNetwork: "solana",
+    venues,
+    spreadPct: null,
+    asOf: DATA_AS_OF,
   };
 }
 

@@ -33,6 +33,10 @@ const EnvSchema = z.object({
   // a bounded page with limited concurrency (kind to provider rate limits).
   MARKET_ASSET_LIMIT: z.coerce.number().positive().default(100),
   MARKET_BUILD_CONCURRENCY: z.coerce.number().positive().max(32).default(6),
+  // Background snapshot job: how many assets to (re)build per tick as it rolls
+  // through the whole universe, keeping the market_asset cache warm without
+  // bursting the providers. Full coverage takes ceil(universe / batch) ticks.
+  MARKET_SNAPSHOT_BATCH: z.coerce.number().positive().default(25),
 
   // Solana JSON-RPC. Public endpoint by default (rate-limited).
   SOLANA_RPC_URL: z.string().default('https://api.mainnet-beta.solana.com'),

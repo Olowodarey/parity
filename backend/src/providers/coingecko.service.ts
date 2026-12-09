@@ -251,6 +251,67 @@ export class CoinGeckoService {
     return out;
   }
 
+  /** A coin's on-chain addresses per platform, from `/coins/{id}` platforms. */
+  async getCoinPlatforms(coinId: string): Promise<Record<string, string>> {
+    return cached(`cg:platforms:${coinId}`, 6 * 60 * 60 * 1000, async () => {
+      const raw = await fetchJson<{
+        platforms?: Record<string, string | null>;
+      }>(
+        this.url(
+          `/coins/${coinId}?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false`,
+        ),
+        { headers: this.headers() },
+        this.config.env.HTTP_TIMEOUT_MS,
+      );
+      const out: Record<string, string> = {};
+      for (const [platform, addr] of Object.entries(raw.platforms ?? {})) {
+        if (typeof addr === 'string' && addr.length > 0) out[platform] = addr;
+      }
+      return out;
+    });
+  }
+
+  /**
+   * A token's trading picture on one network: deepest-pool price, total
+   * liquidity across its pools, pool count and 24h volume. Returns null when the
+   * token has no indexed pools on that network. All from GeckoTerminal.
+   */
+  async getTokenVenue(
+    network: string,
+    address: string,
+  ): Promise<{
+    priceUsd: number;
+    liquidityUsd: number;
+    poolCount: number;
+    volume24hUsd: number;
+  } | null> {
+    return cached(`cg:venue:${network}:${address}`, 30_000, async () => {
+      const raw = await fetchJson<{
+        data?: Array<{ attributes?: Record<string, unknown> }>;
+      }>(
+        this.url(`/onchain/networks/${network}/tokens/${address}/pools`),
+        { headers: this.headers() },
+        this.config.env.HTTP_TIMEOUT_MS,
+      );
+      const pools = (raw.data ?? []).map((p) => p.attributes ?? {});
+      if (pools.length === 0) return null;
+      const sorted = pools
+        .slice()
+        .sort((a, b) => num(b.reserve_in_usd) - num(a.reserve_in_usd));
+      const liquidityUsd = pools.reduce((s, p) => s + num(p.reserve_in_usd), 0);
+      const volume24hUsd = pools.reduce(
+        (s, p) => s + num((p.volume_usd as Record<string, unknown>)?.h24),
+        0,
+      );
+      return {
+        priceUsd: num(sorted[0].base_token_price_usd),
+        liquidityUsd,
+        poolCount: pools.length,
+        volume24hUsd,
+      };
+    });
+  }
+
   /** Daily token price history (timestamp + close) from the deepest pool's OHLCV. */
   async getPriceHistory(
     mint: string,
