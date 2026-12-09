@@ -23,6 +23,16 @@ const EnvSchema = z.object({
   // from CoinGecko's coin list (matched against id + name). Tunable so the
   // catalog filter can be corrected against the live data without a code change.
   COINGECKO_XSTOCKS_MATCH: z.string().default('xstock'),
+  // The full coin list is multi-MB and can take ~30s; give discovery its own
+  // generous timeout independent of the per-request HTTP timeout.
+  COINGECKO_CATALOG_TIMEOUT_MS: z.coerce.number().default(60_000),
+
+  // Market build: how many of the discovered assets to build live per request,
+  // and how many to build concurrently. The discovered universe can be hundreds
+  // of assets; building them all serially per request is infeasible, so we build
+  // a bounded page with limited concurrency (kind to provider rate limits).
+  MARKET_ASSET_LIMIT: z.coerce.number().positive().default(100),
+  MARKET_BUILD_CONCURRENCY: z.coerce.number().positive().max(32).default(6),
 
   // Solana JSON-RPC. Public endpoint by default (rate-limited).
   SOLANA_RPC_URL: z.string().default('https://api.mainnet-beta.solana.com'),

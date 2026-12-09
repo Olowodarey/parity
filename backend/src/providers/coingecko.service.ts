@@ -221,8 +221,8 @@ export class CoinGeckoService {
     >(
       this.url('/coins/list?include_platform=true'),
       { headers: this.headers() },
-      // The full coin list is large; give it more headroom than a normal call.
-      Math.max(this.config.env.HTTP_TIMEOUT_MS, 20_000),
+      // The full coin list is multi-MB and can take ~30s; use its own timeout.
+      this.config.env.COINGECKO_CATALOG_TIMEOUT_MS,
       // Don't retry: on an outage the caller falls back to the seed, and a
       // retry would only double how long the first request blocks.
       0,
