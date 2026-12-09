@@ -5,9 +5,12 @@ import {
   ExplanationSchema,
   HistoricalSchema,
   OverviewSchema,
+  PriceAlertSchema,
   SolanaAssetSchema,
   TickerItemSchema,
+  type CreateAlert,
   type DataEnvelope,
+  type PriceAlert,
 } from "./types";
 import {
   DATA_AS_OF,
@@ -133,6 +136,42 @@ export async function fetchExplanation(symbol: string) {
       computeExplanation(getDemoAsset(symbol)),
       e instanceof Error ? e.message : "request failed",
     );
+  }
+}
+
+/**
+ * Create a price alert. Unlike the read endpoints there is no sample fallback:
+ * without a backend the alert cannot be stored, so this returns `data: null`
+ * with `isDemo: true` (a preview) rather than pretending it was saved. A live
+ * failure surfaces the backend's message (e.g. 503 when persistence is off).
+ */
+export async function createAlert(
+  input: CreateAlert,
+): Promise<DataEnvelope<PriceAlert | null>> {
+  if (!API_BASE) return { data: null, isDemo: true, asOf: DATA_AS_OF };
+  try {
+    const res = await fetch(`${API_BASE}/alerts`, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify(input),
+    });
+    if (!res.ok) {
+      const body: unknown = await res.json().catch(() => null);
+      const msg =
+        body && typeof body === "object" && "message" in body && typeof body.message === "string"
+          ? body.message
+          : `${res.status} ${res.statusText}`;
+      throw new Error(msg);
+    }
+    const json: unknown = await res.json();
+    return { data: PriceAlertSchema.parse(json), isDemo: false, asOf: "live" };
+  } catch (e) {
+    return {
+      data: null,
+      isDemo: false,
+      asOf: "live",
+      error: e instanceof Error ? e.message : "request failed",
+    };
   }
 }
 

@@ -9,6 +9,7 @@ import { IntegrityModule } from './integrity/integrity.module';
 import { ExplanationModule } from './explanation/explanation.module';
 import { HistoricalModule } from './historical/historical.module';
 import { PersistenceModule } from './persistence/persistence.module';
+import { AlertModule } from './alerts/alert.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { PersistenceModule } from './persistence/persistence.module';
     ExplanationModule,
     HistoricalModule,
     PersistenceModule,
+    AlertModule,
   ],
   controllers: [AppController],
   providers: [AppService],

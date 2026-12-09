@@ -86,5 +86,26 @@ export class DbService implements OnModuleInit, OnModuleDestroy {
     await pool.query(
       `CREATE INDEX IF NOT EXISTS idx_mult_symbol_time ON multiplier_observation (symbol, created_at);`,
     );
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS price_alert (
+        id BIGSERIAL PRIMARY KEY,
+        token TEXT NOT NULL UNIQUE,
+        email TEXT NOT NULL,
+        symbol TEXT NOT NULL,
+        notional_usd DOUBLE PRECISION NOT NULL,
+        threshold_pct DOUBLE PRECISION NOT NULL,
+        direction TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'active',
+        last_effective_pct DOUBLE PRECISION,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        triggered_at TIMESTAMPTZ
+      );
+    `);
+    await pool.query(
+      `CREATE INDEX IF NOT EXISTS idx_alert_active ON price_alert (symbol) WHERE status = 'active';`,
+    );
+    await pool.query(
+      `CREATE INDEX IF NOT EXISTS idx_alert_email ON price_alert (email);`,
+    );
   }
 }

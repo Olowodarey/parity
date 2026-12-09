@@ -169,3 +169,47 @@ export const CostQuerySchema = z.object({
   notional: z.coerce.number().positive().max(100_000_000),
 });
 export type CostQuery = z.infer<typeof CostQuerySchema>;
+
+/** Which way the effective premium must cross the threshold to fire. */
+export const AlertDirection = z.enum(['below', 'above']);
+export type AlertDirection = z.infer<typeof AlertDirection>;
+
+export const AlertStatus = z.enum(['active', 'triggered', 'canceled']);
+export type AlertStatus = z.infer<typeof AlertStatus>;
+
+/**
+ * POST /alerts body — watch an asset's *effective* premium (true cost at a given
+ * size) and fire when it crosses a threshold. Size matters: effective premium
+ * depends on trade size, so the notional is part of the alert.
+ */
+export const CreateAlertSchema = z.object({
+  email: z.email().max(254),
+  symbol: z.string().min(1).max(16),
+  notionalUsd: z.coerce.number().positive().max(100_000_000),
+  thresholdPct: z.coerce.number().min(-100).max(1000),
+  direction: AlertDirection.default('below'),
+});
+export type CreateAlert = z.infer<typeof CreateAlertSchema>;
+
+/** GET /alerts?email= query. */
+export const AlertListQuerySchema = z.object({
+  email: z.email().max(254),
+});
+export type AlertListQuery = z.infer<typeof AlertListQuerySchema>;
+
+/** A stored price alert as returned by the API. The opaque `token` is the public
+ * handle used to view or cancel it — the sequential row id is never exposed. */
+export const PriceAlertSchema = z.object({
+  token: z.string(),
+  email: z.string(),
+  symbol: z.string(),
+  notionalUsd: z.number(),
+  thresholdPct: z.number(),
+  direction: AlertDirection,
+  status: AlertStatus,
+  /** most recent effective premium observed for this alert; null until evaluated */
+  lastEffectivePct: z.number().nullable(),
+  createdAt: z.string(),
+  triggeredAt: z.string().nullable(),
+});
+export type PriceAlert = z.infer<typeof PriceAlertSchema>;
