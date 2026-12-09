@@ -4,6 +4,7 @@ import { SolanaService } from './solana.service';
 import { ReferenceService } from './reference.service';
 import { IssuerService } from './issuer.service';
 import { JupiterService } from './jupiter.service';
+import { AssetRegistryService } from '../assets/asset-registry.service';
 
 @Module({
   providers: [
@@ -12,6 +13,7 @@ import { JupiterService } from './jupiter.service';
     ReferenceService,
     IssuerService,
     JupiterService,
+    AssetRegistryService,
   ],
   exports: [
     CoinGeckoService,
@@ -19,6 +21,7 @@ import { JupiterService } from './jupiter.service';
     ReferenceService,
     IssuerService,
     JupiterService,
+    AssetRegistryService,
   ],
 })
 export class ProvidersModule {}

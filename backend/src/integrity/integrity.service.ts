@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { SolanaService } from '../providers/solana.service';
 import { IssuerService } from '../providers/issuer.service';
 import { SnapshotService } from '../persistence/snapshot.service';
-import { findBySymbol } from '../assets/assets.registry';
+import { AssetRegistryService } from '../assets/asset-registry.service';
 import {
   CorporateActionSchema,
   SolanaAssetSchema,
@@ -18,10 +18,11 @@ export class IntegrityService {
     private readonly solana: SolanaService,
     private readonly issuer: IssuerService,
     private readonly snapshots: SnapshotService,
+    private readonly registry: AssetRegistryService,
   ) {}
 
   async getCorporateAction(symbol: string): Promise<CorporateAction> {
-    const reg = findBySymbol(symbol);
+    const reg = await this.registry.findBySymbol(symbol);
     if (!reg) throw new NotFoundException(`Unknown symbol: ${symbol}`);
 
     const [issuerInfo, onchainMultiplier] = await Promise.all([

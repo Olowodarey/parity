@@ -12,6 +12,14 @@ export interface TokenMarket {
   spark: number[];
 }
 
+/** A token discovered from the CoinGecko coin list, with its Solana mint. */
+export interface CatalogToken {
+  coingeckoId: string;
+  symbol: string;
+  name: string;
+  mint: string;
+}
+
 /**
  * CoinGecko Onchain (GeckoTerminal) integration for Solana tokens.
  *
@@ -184,6 +192,63 @@ export class CoinGeckoService {
       volume24hUsd: num((best.volume_usd as Record<string, unknown>)?.h24),
       priceUsd: num(best.base_token_price_usd),
     };
+  }
+
+  /**
+   * Discover tokenized stocks by scanning the full CoinGecko coin list for a
+   * name/id match and keeping those that have a Solana mint.
+   *
+   * One call to `/coins/list?include_platform=true` yields id, symbol, name and
+   * the on-chain address per platform, so we get the mint without an N+1
+   * per-coin lookup. The result is cached for hours — the catalog changes
+   * rarely. `match` is a case-insensitive substring (default "xstock");
+   * isolated here so it can be corrected against the live catalog.
+   */
+  async discoverSolanaTokens(match: string): Promise<CatalogToken[]> {
+    return cached(`cg:catalog:${match.toLowerCase()}`, 6 * 60 * 60 * 1000, () =>
+      this.loadCatalog(match),
+    );
+  }
+
+  private async loadCatalog(match: string): Promise<CatalogToken[]> {
+    const raw = await fetchJson<
+      Array<{
+        id?: string;
+        symbol?: string;
+        name?: string;
+        platforms?: Record<string, string | null>;
+      }>
+    >(
+      this.url('/coins/list?include_platform=true'),
+      { headers: this.headers() },
+      // The full coin list is large; give it more headroom than a normal call.
+      Math.max(this.config.env.HTTP_TIMEOUT_MS, 20_000),
+      // Don't retry: on an outage the caller falls back to the seed, and a
+      // retry would only double how long the first request blocks.
+      0,
+    );
+
+    const needle = match.toLowerCase();
+    const out: CatalogToken[] = [];
+    for (const c of raw) {
+      const id = typeof c.id === 'string' ? c.id : '';
+      const name = typeof c.name === 'string' ? c.name : '';
+      if (
+        !id.toLowerCase().includes(needle) &&
+        !name.toLowerCase().includes(needle)
+      ) {
+        continue;
+      }
+      const mint = c.platforms?.solana;
+      if (typeof mint !== 'string' || mint.length === 0) continue;
+      out.push({
+        coingeckoId: id,
+        symbol: typeof c.symbol === 'string' ? c.symbol : '',
+        name,
+        mint,
+      });
+    }
+    return out;
   }
 
   /** Daily token price history (timestamp + close) from the deepest pool's OHLCV. */

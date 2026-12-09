@@ -7,11 +7,8 @@ import {
 import { CoinGeckoService } from '../providers/coingecko.service';
 import { SolanaService } from '../providers/solana.service';
 import { ReferenceService } from '../providers/reference.service';
-import {
-  findBySymbol,
-  SUPPORTED_ASSETS,
-  type SupportedAsset,
-} from '../assets/assets.registry';
+import { AssetRegistryService } from '../assets/asset-registry.service';
+import { type SupportedAsset } from '../assets/assets.registry';
 import {
   AssetSchema,
   OverviewSchema,
@@ -29,10 +26,11 @@ export class MarketService {
     private readonly coingecko: CoinGeckoService,
     private readonly solana: SolanaService,
     private readonly reference: ReferenceService,
+    private readonly registry: AssetRegistryService,
   ) {}
 
   async getAsset(symbol: string): Promise<Asset> {
-    const reg = findBySymbol(symbol);
+    const reg = await this.registry.findBySymbol(symbol);
     if (!reg) throw new NotFoundException(`Unknown symbol: ${symbol}`);
     try {
       return await this.buildAsset(reg);
@@ -44,13 +42,15 @@ export class MarketService {
   }
 
   /**
-   * All supported assets, built one at a time. Serializing (rather than firing
-   * all 6 in parallel) keeps us under provider rate limits; the provider cache
-   * makes repeat calls cheap. Assets whose upstream lookups fail are skipped.
+   * The whole discovered asset universe, built one at a time. Serializing
+   * (rather than firing every asset in parallel) keeps us under provider rate
+   * limits; the provider cache makes repeat calls cheap. Assets whose upstream
+   * lookups fail are skipped, so a bad mint drops that row rather than the list.
    */
   async getAssets(): Promise<Asset[]> {
+    const universe = await this.registry.list();
     const assets: Asset[] = [];
-    for (const reg of SUPPORTED_ASSETS) {
+    for (const reg of universe) {
       try {
         assets.push(await this.buildAsset(reg));
       } catch (err) {
