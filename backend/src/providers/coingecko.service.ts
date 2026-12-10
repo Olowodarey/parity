@@ -312,6 +312,94 @@ export class CoinGeckoService {
     });
   }
 
+  /** Token trust/safety + holder data from GeckoTerminal `/tokens/{addr}/info`. */
+  async getOnchainTokenInfo(
+    network: string,
+    address: string,
+  ): Promise<{
+    gtScore: number | null;
+    gtVerified: boolean;
+    holdersCount: number | null;
+    top10Pct: number | null;
+    isHoneypot: boolean | null;
+    mintAuthority: string | null;
+    freezeAuthority: string | null;
+    name: string;
+    symbol: string;
+  } | null> {
+    return cached(
+      `cg:tokeninfo:${network}:${address}`,
+      5 * 60_000,
+      async () => {
+        const raw = await fetchJson<{
+          data?: { attributes?: Record<string, unknown> };
+        }>(
+          this.url(`/onchain/networks/${network}/tokens/${address}/info`),
+          { headers: this.headers() },
+          this.config.env.HTTP_TIMEOUT_MS,
+        );
+        const a = raw.data?.attributes;
+        if (!a) return null;
+        const holders = a.holders as
+          | { count?: number; distribution_percentage?: { top_10?: unknown } }
+          | undefined;
+        const top10 = Number(holders?.distribution_percentage?.top_10);
+        return {
+          gtScore: Number.isFinite(Number(a.gt_score))
+            ? Number(a.gt_score)
+            : null,
+          gtVerified: a.gt_verified === true,
+          holdersCount:
+            typeof holders?.count === 'number' ? holders.count : null,
+          top10Pct: Number.isFinite(top10) ? top10 : null,
+          isHoneypot: typeof a.is_honeypot === 'boolean' ? a.is_honeypot : null,
+          mintAuthority:
+            typeof a.mint_authority === 'string' ? a.mint_authority : null,
+          freezeAuthority:
+            typeof a.freeze_authority === 'string' ? a.freeze_authority : null,
+          name: typeof a.name === 'string' ? a.name : '',
+          symbol: typeof a.symbol === 'string' ? a.symbol : '',
+        };
+      },
+    );
+  }
+
+  /** 24h trade activity on a token's deepest pool (buys/sells/traders). */
+  async getTokenActivity(
+    network: string,
+    address: string,
+  ): Promise<{
+    buys: number;
+    sells: number;
+    buyers: number;
+    sellers: number;
+    uniqueTraders: number;
+  } | null> {
+    return cached(`cg:activity:${network}:${address}`, 30_000, async () => {
+      const raw = await fetchJson<{
+        data?: Array<{ attributes?: Record<string, unknown> }>;
+      }>(
+        this.url(`/onchain/networks/${network}/tokens/${address}/pools`),
+        { headers: this.headers() },
+        this.config.env.HTTP_TIMEOUT_MS,
+      );
+      const top = (raw.data ?? [])
+        .map((p) => p.attributes ?? {})
+        .sort((a, b) => num(b.reserve_in_usd) - num(a.reserve_in_usd))[0];
+      const h24 = (
+        top?.transactions as { h24?: Record<string, unknown> } | undefined
+      )?.h24;
+      if (!h24) return null;
+      return {
+        buys: num(h24.buys),
+        sells: num(h24.sells),
+        buyers: num(h24.buyers),
+        sellers: num(h24.sellers),
+        uniqueTraders: num(h24.unique_traders),
+      };
+    });
+  }
+
   /** Daily token price history (timestamp + close) from the deepest pool's OHLCV. */
   async getPriceHistory(
     mint: string,

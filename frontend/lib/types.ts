@@ -186,6 +186,60 @@ export const VenueComparisonSchema = z.object({
 });
 export type VenueComparison = z.infer<typeof VenueComparisonSchema>;
 
+/** One tokenized-stock position held by a connected Solana wallet. */
+export const PortfolioHoldingSchema = z.object({
+  symbol: z.string(),
+  name: z.string(),
+  mint: z.string(),
+  units: z.number(),
+  tokenPrice: z.number(),
+  valueUsd: z.number(),
+  premiumPct: z.number().nullable(),
+  change24hPct: z.number(),
+  liquidityUsd: z.number(),
+  priceImpactPct: z.number(), // to exit the whole position at once
+  exitValueUsd: z.number(), // realizable after impact + fees
+});
+export type PortfolioHolding = z.infer<typeof PortfolioHoldingSchema>;
+
+/** A connected wallet's tokenized-stock positions, priced from CoinGecko. */
+export const PortfolioSchema = z.object({
+  owner: z.string(),
+  holdings: z.array(PortfolioHoldingSchema),
+  holdingCount: z.number(),
+  totalValueUsd: z.number(),
+  totalExitValueUsd: z.number(),
+  asOf: z.string(),
+});
+export type Portfolio = z.infer<typeof PortfolioSchema>;
+
+/** 24h trading activity on a token's deepest pool (CoinGecko on-chain). */
+export const TokenActivitySchema = z.object({
+  buys: z.number(),
+  sells: z.number(),
+  buyers: z.number(),
+  sellers: z.number(),
+  uniqueTraders: z.number(),
+});
+export type TokenActivity = z.infer<typeof TokenActivitySchema>;
+
+/** Token intelligence / safety signal for a tokenized stock, from CoinGecko. */
+export const TokenIntelSchema = z.object({
+  mint: z.string(),
+  symbol: z.string(),
+  name: z.string(),
+  gtScore: z.number().nullable(),
+  gtVerified: z.boolean(),
+  holdersCount: z.number().nullable(),
+  top10Pct: z.number().nullable(),
+  isHoneypot: z.boolean().nullable(),
+  mintAuthority: z.string().nullable(),
+  freezeAuthority: z.string().nullable(),
+  activity24h: TokenActivitySchema.nullable(),
+  asOf: z.string(),
+});
+export type TokenIntel = z.infer<typeof TokenIntelSchema>;
+
 /** Which way the effective premium must cross the threshold to fire. */
 export const AlertDirection = z.enum(["below", "above"]);
 export type AlertDirection = z.infer<typeof AlertDirection>;

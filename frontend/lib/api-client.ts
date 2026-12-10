@@ -6,8 +6,10 @@ import {
   HistoricalSchema,
   OverviewSchema,
   PriceAlertSchema,
+  PortfolioSchema,
   SolanaAssetSchema,
   TickerItemSchema,
+  TokenIntelSchema,
   VenueComparisonSchema,
   type CreateAlert,
   type DataEnvelope,
@@ -22,6 +24,8 @@ import {
   DEMO_TICKER,
   computeEffectiveCost,
   demoHistory,
+  demoPortfolio,
+  demoTokenIntel,
   demoVenues,
   getDemoAsset,
 } from "./mock-data";
@@ -174,6 +178,45 @@ export async function createAlert(
       asOf: "live",
       error: e instanceof Error ? e.message : "request failed",
     };
+  }
+}
+
+/**
+ * A connected wallet's tokenized-stock positions. With a backend it reads the
+ * wallet's real on-chain balances; without one it returns a clearly-flagged
+ * sample so the page is demoable. A live failure returns an empty portfolio
+ * with the error — never fabricated holdings for a real wallet.
+ */
+export async function fetchPortfolio(owner: string) {
+  if (!API_BASE) return demo(demoPortfolio(owner));
+  try {
+    return await live(`/portfolio/${owner}`, PortfolioSchema);
+  } catch (e) {
+    return {
+      data: {
+        owner,
+        holdings: [],
+        holdingCount: 0,
+        totalValueUsd: 0,
+        totalExitValueUsd: 0,
+        asOf: "live",
+      },
+      isDemo: false,
+      asOf: "live",
+      error: e instanceof Error ? e.message : "request failed",
+    };
+  }
+}
+
+export async function fetchTokenIntel(mint: string, symbol?: string, name?: string) {
+  if (!API_BASE) return demo(demoTokenIntel(mint, symbol, name));
+  try {
+    return await live(`/token/${mint}`, TokenIntelSchema);
+  } catch (e) {
+    return demo(
+      demoTokenIntel(mint, symbol, name),
+      e instanceof Error ? e.message : "request failed",
+    );
   }
 }
 

@@ -44,13 +44,10 @@ const EnvSchema = z.object({
   // Jupiter swap quote API (free lite tier, no key).
   JUPITER_BASE_URL: z.string().default('https://lite-api.jup.ag/swap/v1'),
 
-  // Underlying equity reference price. Best-effort; see ReferenceService.
-  // Template may contain {symbol}, e.g. https://example.com/ref/{symbol}
-  // Reference price via Finnhub (recommended): set FINNHUB_API_KEY.
-  FINNHUB_API_KEY: z.string().optional(),
-  FINNHUB_API_BASE: z.string().default('https://finnhub.io/api/v1'),
-
-  // Generic fallback: a URL template returning { price, asOf?, marketStatus? }.
+  // Optional underlying equity reference price (best-effort; see ReferenceService).
+  // A URL template returning { price, asOf?, marketStatus? }; may contain
+  // {symbol}, e.g. https://example.com/ref/{symbol}. Parity is CoinGecko-native,
+  // so this is optional enrichment — unset means assets list without a premium.
   REFERENCE_PRICE_URL: z.string().optional(),
 
   // Issuer (e.g. xStocks) multiplier + corporate actions feed.

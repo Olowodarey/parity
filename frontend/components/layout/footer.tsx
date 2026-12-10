@@ -72,6 +72,18 @@ export function Footer() {
         </div>
 
         <div className="mt-14 border-t border-line pt-8">
+          <p className="mb-4 text-sm font-medium text-muted">
+            Powered by the{" "}
+            <a
+              href="https://www.coingecko.com/en/api"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-teal underline decoration-line-strong underline-offset-2 hover:text-ink"
+            >
+              CoinGecko API
+            </a>{" "}
+            — prices, liquidity, on-chain pools and token data.
+          </p>
           <p className="text-xs leading-relaxed text-faint">
             Market data shown across this site is bundled sample data for illustration — it is
             not a live feed. Market data provided by{" "}

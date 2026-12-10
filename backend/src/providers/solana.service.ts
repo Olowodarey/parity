@@ -5,6 +5,13 @@ import { cached } from '../common/cache';
 import type { SolanaAsset, TokenProgram } from '../contract/schemas';
 
 const TOKEN_2022_PROGRAM = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
+const TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
+
+export interface TokenBalance {
+  mint: string;
+  uiAmount: number;
+  decimals: number;
+}
 
 const EXTENSION_LABELS: Record<string, string> = {
   scaledUiAmountConfig: 'Scaled UI Amount',
@@ -95,6 +102,57 @@ export class SolanaService {
       mintAuthority: info.mintAuthority ?? null,
       freezeAuthority: info.freezeAuthority ?? null,
     };
+  }
+
+  /**
+   * All non-zero token balances for a wallet, across both the SPL Token and
+   * Token-2022 programs (xStocks are Token-2022). Read over RPC via
+   * getTokenAccountsByOwner; cached briefly so a portfolio refresh is cheap.
+   */
+  async getTokenAccounts(owner: string): Promise<TokenBalance[]> {
+    return cached(`sol:accts:${owner}`, 15_000, () =>
+      this.loadTokenAccounts(owner),
+    );
+  }
+
+  private async loadTokenAccounts(owner: string): Promise<TokenBalance[]> {
+    const balances: TokenBalance[] = [];
+    for (const programId of [TOKEN_2022_PROGRAM, TOKEN_PROGRAM]) {
+      const result = await this.rpc<{
+        value?: Array<{
+          account?: {
+            data?: {
+              parsed?: {
+                info?: {
+                  mint?: string;
+                  tokenAmount?: {
+                    uiAmount?: number | null;
+                    decimals?: number;
+                  };
+                };
+              };
+            };
+          };
+        }>;
+      }>('getTokenAccountsByOwner', [
+        owner,
+        { programId },
+        { encoding: 'jsonParsed' },
+      ]);
+
+      for (const acc of result.value ?? []) {
+        const info = acc.account?.data?.parsed?.info;
+        const ui = Number(info?.tokenAmount?.uiAmount ?? 0);
+        if (info?.mint && ui > 0) {
+          balances.push({
+            mint: info.mint,
+            uiAmount: ui,
+            decimals: info.tokenAmount?.decimals ?? 0,
+          });
+        }
+      }
+    }
+    return balances;
   }
 
   /** Just the Token-2022 scaled UI amount multiplier (used for reconciliation). */

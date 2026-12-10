@@ -186,7 +186,7 @@ Each issuer integration carries its own documented interpretation rules — Pari
 | Database | PostgreSQL + Prisma (Supabase-hosted) |
 | Market data | CoinGecko API (RWA + onchain) |
 | Execution quotes | Jupiter Swap API (quote) |
-| Reference prices | Equity market data provider (e.g. Finnhub) |
+| Reference price (optional) | Generic equity feed via `REFERENCE_PRICE_URL` |
 | Blockchain | Solana (RPC, SPL Token / Token-2022) |
 | Issuer data | xStocks / Backed public sources |
 | Scheduled jobs | NestJS scheduler (`@nestjs/schedule`) |
@@ -241,8 +241,8 @@ CoinGecko stays visibly central (discovery, pricing, history, liquidity); Jupite
 ### Prerequisites
 - Node.js 20+ and pnpm
 - CoinGecko API key (Analyst plan)
-- An equity reference data API key (e.g. Finnhub)
 - A Solana RPC endpoint
+- (optional) `REFERENCE_PRICE_URL` — an equity feed for premium vs the underlying stock
 - A PostgreSQL database (Supabase or local)
 
 ### Install & run
@@ -287,8 +287,9 @@ COINGECKO_BASE_URL=https://pro-api.coingecko.com/api/v3
 # Jupiter (execution quotes) — free tier
 JUPITER_BASE_URL=https://lite-api.jup.ag/swap/v1
 
-# Equity reference data (e.g. Finnhub)
-EQUITY_DATA_API_KEY=
+# Optional: underlying equity reference price (URL template with {symbol}).
+# Parity is CoinGecko-native; unset means assets list without a premium.
+REFERENCE_PRICE_URL=
 
 # Solana
 SOLANA_RPC_URL=
@@ -351,7 +352,7 @@ parity/
 | [Solana](https://solana.com/) | Blockchain data and token metadata |
 | [Token Extensions](https://solana.com/docs/tokens/extensions) | Token-2022 scaled UI amounts |
 | [xStocks / Backed](https://xstocks.fi/) | Issuer metadata and multiplier information |
-| Equity data provider (e.g. [Finnhub](https://finnhub.io/)) | Underlying stock reference prices + market status |
+| Equity feed via `REFERENCE_PRICE_URL` (optional) | Underlying stock reference price + market status |
 | [Supabase](https://supabase.com/docs) | Historical snapshots and app data |
 
 CoinGecko attribution is displayed wherever its data appears, per CoinGecko's attribution guidelines. Coverage depends on provider availability, access and subscription limits.
@@ -397,6 +398,44 @@ Parity shows sources, timestamps and unavailable checks rather than treating mis
 - [ ] Health-change history
 - [ ] Wallet connect + personal holdings view
 - [ ] Additional issuer integrations
+
+## How CoinGecko API is used
+
+CoinGecko is the core data engine — the product does not function without it.
+
+- **Asset discovery** — `GET /coins/list?include_platform=true` scans the full
+  coin list for tokenized stocks and reads each one's on-chain address per
+  chain, building the supported-asset universe (hundreds of xStocks) with no
+  hand-maintained list. (`CoinGeckoService.discoverSolanaTokens`)
+- **Reference + aggregate price** — `GET /coins/{id}` (`market_data`) for the
+  aggregate USD price, 24h change and volume. (`getTokenMarket`)
+- **Per-chain addresses** — `GET /coins/{id}` `platforms` map powers the
+  cross-chain venue comparison. (`getCoinPlatforms`)
+- **On-chain pools (GeckoTerminal)** — `GET /onchain/networks/{network}/tokens/{address}/pools`
+  for live DEX price, pool liquidity, 24h volume and trade counts. Queried
+  across **Solana, Ethereum, BNB, Arbitrum, TON and more** for the venue
+  comparison. (`getTokenVenue`, `getTopPool`)
+- **Token OHLCV** — `GET /onchain/networks/solana/pools/{pool}/ohlcv/day` for the
+  sparkline and price history. (`getSparkline`, `getPriceHistory`)
+- **Token safety / intelligence** — `GET /onchain/networks/{network}/tokens/{address}/info`
+  for GeckoTerminal trust score, holder count + concentration, honeypot and
+  authority flags. (`getOnchainTokenInfo`)
+
+Every number the UI shows — price, premium, liquidity, effective cost, venue
+spread, portfolio value, token safety — is derived from these calls. Data is
+attributed to CoinGecko in the app footer.
+
+## How Solana is used
+
+- **Wallet connect** — users connect a Solana wallet (Phantom); the app reads
+  their token balances over RPC (`getTokenAccountsByOwner`, SPL + Token-2022)
+  and shows their tokenized-stock positions with mark-to-market and realizable
+  exit value. (`/portfolio/:owner`, `SolanaService.getTokenAccounts`)
+- **On-chain token metadata** — Token-2022 program/decimals/extensions,
+  scaled-UI multiplier (for corporate-action reconciliation) and mint/freeze
+  authorities, read via Solana JSON-RPC `getAccountInfo`. (`SolanaService.getTokenInfo`)
+- xStocks are Solana Token-2022 assets; all pricing and liquidity is sourced
+  from their Solana DEX pools via CoinGecko's on-chain data.
 
 ## Hackathon track
 
