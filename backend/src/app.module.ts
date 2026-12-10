@@ -13,6 +13,7 @@ import { MarketCacheModule } from './market-cache/market-cache.module';
 import { AlertModule } from './alerts/alert.module';
 import { VenuesModule } from './venues/venues.module';
 import { PortfolioModule } from './portfolio/portfolio.module';
+import { TokenModule } from './token/token.module';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { PortfolioModule } from './portfolio/portfolio.module';
     AlertModule,
     VenuesModule,
     PortfolioModule,
+    TokenModule,
   ],
   controllers: [AppController],
   providers: [AppService],

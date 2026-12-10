@@ -242,6 +242,36 @@ export const PortfolioSchema = z.object({
 });
 export type Portfolio = z.infer<typeof PortfolioSchema>;
 
+/** 24h trading activity on a token's deepest pool (from CoinGecko on-chain). */
+export const TokenActivitySchema = z.object({
+  buys: z.number(),
+  sells: z.number(),
+  buyers: z.number(),
+  sellers: z.number(),
+  uniqueTraders: z.number(),
+});
+export type TokenActivity = z.infer<typeof TokenActivitySchema>;
+
+/** Token intelligence / safety signal for a tokenized stock, from CoinGecko. */
+export const TokenIntelSchema = z.object({
+  mint: z.string(),
+  symbol: z.string(),
+  name: z.string(),
+  /** GeckoTerminal trust score (0-100) and verified flag */
+  gtScore: z.number().nullable(),
+  gtVerified: z.boolean(),
+  holdersCount: z.number().nullable(),
+  /** share of supply held by the top 10 holders — concentration risk */
+  top10Pct: z.number().nullable(),
+  isHoneypot: z.boolean().nullable(),
+  /** on-chain authorities — null means renounced (safer) */
+  mintAuthority: z.string().nullable(),
+  freezeAuthority: z.string().nullable(),
+  activity24h: TokenActivitySchema.nullable(),
+  asOf: z.string(),
+});
+export type TokenIntel = z.infer<typeof TokenIntelSchema>;
+
 /** Which way the effective premium must cross the threshold to fire. */
 export const AlertDirection = z.enum(['below', 'above']);
 export type AlertDirection = z.infer<typeof AlertDirection>;
