@@ -186,7 +186,7 @@ Each issuer integration carries its own documented interpretation rules — Pari
 | Database | PostgreSQL + Prisma (Supabase-hosted) |
 | Market data | CoinGecko API (RWA + onchain) |
 | Execution quotes | Jupiter Swap API (quote) |
-| Reference prices | Equity market data provider (e.g. Finnhub) |
+| Reference price (optional) | Generic equity feed via `REFERENCE_PRICE_URL` |
 | Blockchain | Solana (RPC, SPL Token / Token-2022) |
 | Issuer data | xStocks / Backed public sources |
 | Scheduled jobs | NestJS scheduler (`@nestjs/schedule`) |
@@ -241,8 +241,8 @@ CoinGecko stays visibly central (discovery, pricing, history, liquidity); Jupite
 ### Prerequisites
 - Node.js 20+ and pnpm
 - CoinGecko API key (Analyst plan)
-- An equity reference data API key (e.g. Finnhub)
 - A Solana RPC endpoint
+- (optional) `REFERENCE_PRICE_URL` — an equity feed for premium vs the underlying stock
 - A PostgreSQL database (Supabase or local)
 
 ### Install & run
@@ -287,8 +287,9 @@ COINGECKO_BASE_URL=https://pro-api.coingecko.com/api/v3
 # Jupiter (execution quotes) — free tier
 JUPITER_BASE_URL=https://lite-api.jup.ag/swap/v1
 
-# Equity reference data (e.g. Finnhub)
-EQUITY_DATA_API_KEY=
+# Optional: underlying equity reference price (URL template with {symbol}).
+# Parity is CoinGecko-native; unset means assets list without a premium.
+REFERENCE_PRICE_URL=
 
 # Solana
 SOLANA_RPC_URL=
@@ -351,7 +352,7 @@ parity/
 | [Solana](https://solana.com/) | Blockchain data and token metadata |
 | [Token Extensions](https://solana.com/docs/tokens/extensions) | Token-2022 scaled UI amounts |
 | [xStocks / Backed](https://xstocks.fi/) | Issuer metadata and multiplier information |
-| Equity data provider (e.g. [Finnhub](https://finnhub.io/)) | Underlying stock reference prices + market status |
+| Equity feed via `REFERENCE_PRICE_URL` (optional) | Underlying stock reference price + market status |
 | [Supabase](https://supabase.com/docs) | Historical snapshots and app data |
 
 CoinGecko attribution is displayed wherever its data appears, per CoinGecko's attribution guidelines. Coverage depends on provider availability, access and subscription limits.

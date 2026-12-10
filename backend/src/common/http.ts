@@ -63,7 +63,7 @@ function describe(err: unknown, url: string, timeoutMs: number): Error {
 /**
  * Strip the query string and any credentials from a URL before it goes into a
  * log or error message. Upstream URLs can carry an API key as a query param
- * (e.g. Finnhub's `?token=`), which must never reach a client or a log.
+ * (e.g. a `?token=` or `?apikey=`), which must never reach a client or a log.
  */
 export function redactUrl(url: string): string {
   try {

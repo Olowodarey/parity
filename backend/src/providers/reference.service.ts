@@ -11,14 +11,14 @@ export interface ReferenceQuote {
 }
 
 /**
- * Underlying equity reference price.
+ * Optional underlying equity reference price.
  *
- * Preferred source is Finnhub (set FINNHUB_API_KEY): GET /quote?symbol=AAPL
- * returns `{ c: current, t: unix seconds, ... }`. A generic REFERENCE_PRICE_URL
- * template (returning `{ price, asOf?, marketStatus? }`) is supported as a
- * fallback. If neither is configured the request fails clearly — reference
- * prices are never invented. Market status falls back to a US-market-hours
- * calculation when the provider does not supply one.
+ * Source is a generic REFERENCE_PRICE_URL template (with `{symbol}`) returning
+ * `{ price, asOf?, marketStatus? }`. When it isn't configured the request fails
+ * clearly and the caller lists the asset without a premium — reference prices
+ * are never invented. Market status falls back to a US-market-hours calculation
+ * when the provider doesn't supply one. (Parity is CoinGecko-native; this is an
+ * optional enrichment, not a core dependency.)
  */
 @Injectable()
 export class ReferenceService {
@@ -54,9 +54,6 @@ export class ReferenceService {
   private async loadReference(
     underlyingSymbol: string,
   ): Promise<ReferenceQuote> {
-    if (this.config.env.FINNHUB_API_KEY) {
-      return this.fromFinnhub(underlyingSymbol);
-    }
     if (this.config.env.REFERENCE_PRICE_URL) {
       return this.fromTemplate(
         underlyingSymbol,
@@ -64,36 +61,8 @@ export class ReferenceService {
       );
     }
     throw new Error(
-      'Reference price provider not configured. Set FINNHUB_API_KEY (recommended) or REFERENCE_PRICE_URL.',
+      'Reference price provider not configured (set REFERENCE_PRICE_URL).',
     );
-  }
-
-  private async fromFinnhub(symbol: string): Promise<ReferenceQuote> {
-    const base = this.config.env.FINNHUB_API_BASE;
-    const key = this.config.env.FINNHUB_API_KEY!;
-    const url = `${base}/quote?symbol=${encodeURIComponent(symbol)}&token=${encodeURIComponent(key)}`;
-
-    const raw = await fetchJson<{ c?: number; t?: number }>(
-      url,
-      { headers: { accept: 'application/json' } },
-      this.refTimeoutMs,
-      0,
-    );
-
-    const price = Number(raw.c);
-    if (!Number.isFinite(price) || price <= 0) {
-      // Finnhub returns c=0 for unknown symbols or when access is restricted.
-      throw new Error(`Finnhub returned no price for ${symbol}`);
-    }
-
-    return {
-      price,
-      asOf:
-        raw.t && raw.t > 0
-          ? new Date(raw.t * 1000).toISOString()
-          : new Date().toISOString(),
-      marketStatus: usMarketStatus(),
-    };
   }
 
   private async fromTemplate(
