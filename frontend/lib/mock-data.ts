@@ -6,6 +6,7 @@ import type {
   SolanaAsset,
   Portfolio,
   TickerItem,
+  TokenIntel,
   VenueComparison,
 } from "./types";
 
@@ -297,6 +298,24 @@ export function demoPortfolio(owner: string): Portfolio {
     totalExitValueUsd: Number(
       holdings.reduce((s, h) => s + h.exitValueUsd, 0).toFixed(2),
     ),
+    asOf: DATA_AS_OF,
+  };
+}
+
+/** Sample token-safety intel for offline/dev — flagged as sample in the UI. */
+export function demoTokenIntel(mint: string, symbol = "AAPLx", name = "Apple"): TokenIntel {
+  return {
+    mint,
+    symbol,
+    name,
+    gtScore: 65.3,
+    gtVerified: true,
+    holdersCount: 55_218,
+    top10Pct: 94.31,
+    isHoneypot: false,
+    mintAuthority: null,
+    freezeAuthority: "A4Md9yKpVQ3RxStocksFreezeAuth11111111111111",
+    activity24h: { buys: 371, sells: 508, buyers: 103, sellers: 182, uniqueTraders: 199 },
     asOf: DATA_AS_OF,
   };
 }

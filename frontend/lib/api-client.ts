@@ -9,6 +9,7 @@ import {
   PortfolioSchema,
   SolanaAssetSchema,
   TickerItemSchema,
+  TokenIntelSchema,
   VenueComparisonSchema,
   type CreateAlert,
   type DataEnvelope,
@@ -24,6 +25,7 @@ import {
   computeEffectiveCost,
   demoHistory,
   demoPortfolio,
+  demoTokenIntel,
   demoVenues,
   getDemoAsset,
 } from "./mock-data";
@@ -203,6 +205,18 @@ export async function fetchPortfolio(owner: string) {
       asOf: "live",
       error: e instanceof Error ? e.message : "request failed",
     };
+  }
+}
+
+export async function fetchTokenIntel(mint: string, symbol?: string, name?: string) {
+  if (!API_BASE) return demo(demoTokenIntel(mint, symbol, name));
+  try {
+    return await live(`/token/${mint}`, TokenIntelSchema);
+  } catch (e) {
+    return demo(
+      demoTokenIntel(mint, symbol, name),
+      e instanceof Error ? e.message : "request failed",
+    );
   }
 }
 

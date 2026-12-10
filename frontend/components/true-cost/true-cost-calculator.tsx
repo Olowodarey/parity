@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Card } from "@/components/shared/card";
 import { Button } from "@/components/shared/button";
 import { Badge, StatusDot } from "@/components/shared/badge";
+import { TokenSafety } from "@/components/token/token-safety";
 import { createAlert, fetchAssets, fetchCostEstimate } from "@/lib/api-client";
 import { DATA_AS_OF, DEMO_ASSETS, computeEffectiveCost, getDemoAsset } from "@/lib/mock-data";
 import { formatUsd, formatSignedPct, formatCompactUsd } from "@/lib/format";
@@ -344,6 +345,12 @@ export function TrueCostCalculator() {
           </table>
         </Card>
       </section>
+
+      {selected?.mint && (
+        <section>
+          <TokenSafety mint={selected.mint} symbol={selected.symbol} name={selected.name} />
+        </section>
+      )}
 
       <AlertSignup symbol={symbol} notionalUsd={amount} />
     </div>

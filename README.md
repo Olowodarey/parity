@@ -399,6 +399,44 @@ Parity shows sources, timestamps and unavailable checks rather than treating mis
 - [ ] Wallet connect + personal holdings view
 - [ ] Additional issuer integrations
 
+## How CoinGecko API is used
+
+CoinGecko is the core data engine — the product does not function without it.
+
+- **Asset discovery** — `GET /coins/list?include_platform=true` scans the full
+  coin list for tokenized stocks and reads each one's on-chain address per
+  chain, building the supported-asset universe (hundreds of xStocks) with no
+  hand-maintained list. (`CoinGeckoService.discoverSolanaTokens`)
+- **Reference + aggregate price** — `GET /coins/{id}` (`market_data`) for the
+  aggregate USD price, 24h change and volume. (`getTokenMarket`)
+- **Per-chain addresses** — `GET /coins/{id}` `platforms` map powers the
+  cross-chain venue comparison. (`getCoinPlatforms`)
+- **On-chain pools (GeckoTerminal)** — `GET /onchain/networks/{network}/tokens/{address}/pools`
+  for live DEX price, pool liquidity, 24h volume and trade counts. Queried
+  across **Solana, Ethereum, BNB, Arbitrum, TON and more** for the venue
+  comparison. (`getTokenVenue`, `getTopPool`)
+- **Token OHLCV** — `GET /onchain/networks/solana/pools/{pool}/ohlcv/day` for the
+  sparkline and price history. (`getSparkline`, `getPriceHistory`)
+- **Token safety / intelligence** — `GET /onchain/networks/{network}/tokens/{address}/info`
+  for GeckoTerminal trust score, holder count + concentration, honeypot and
+  authority flags. (`getOnchainTokenInfo`)
+
+Every number the UI shows — price, premium, liquidity, effective cost, venue
+spread, portfolio value, token safety — is derived from these calls. Data is
+attributed to CoinGecko in the app footer.
+
+## How Solana is used
+
+- **Wallet connect** — users connect a Solana wallet (Phantom); the app reads
+  their token balances over RPC (`getTokenAccountsByOwner`, SPL + Token-2022)
+  and shows their tokenized-stock positions with mark-to-market and realizable
+  exit value. (`/portfolio/:owner`, `SolanaService.getTokenAccounts`)
+- **On-chain token metadata** — Token-2022 program/decimals/extensions,
+  scaled-UI multiplier (for corporate-action reconciliation) and mint/freeze
+  authorities, read via Solana JSON-RPC `getAccountInfo`. (`SolanaService.getTokenInfo`)
+- xStocks are Solana Token-2022 assets; all pricing and liquidity is sourced
+  from their Solana DEX pools via CoinGecko's on-chain data.
+
 ## Hackathon track
 
 **CoinGecko Long Tail Hackathon — Trading & Financial Markets.**
