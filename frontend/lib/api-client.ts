@@ -6,6 +6,7 @@ import {
   HistoricalSchema,
   OverviewSchema,
   PriceAlertSchema,
+  PortfolioSchema,
   SolanaAssetSchema,
   TickerItemSchema,
   VenueComparisonSchema,
@@ -22,6 +23,7 @@ import {
   DEMO_TICKER,
   computeEffectiveCost,
   demoHistory,
+  demoPortfolio,
   demoVenues,
   getDemoAsset,
 } from "./mock-data";
@@ -170,6 +172,33 @@ export async function createAlert(
   } catch (e) {
     return {
       data: null,
+      isDemo: false,
+      asOf: "live",
+      error: e instanceof Error ? e.message : "request failed",
+    };
+  }
+}
+
+/**
+ * A connected wallet's tokenized-stock positions. With a backend it reads the
+ * wallet's real on-chain balances; without one it returns a clearly-flagged
+ * sample so the page is demoable. A live failure returns an empty portfolio
+ * with the error — never fabricated holdings for a real wallet.
+ */
+export async function fetchPortfolio(owner: string) {
+  if (!API_BASE) return demo(demoPortfolio(owner));
+  try {
+    return await live(`/portfolio/${owner}`, PortfolioSchema);
+  } catch (e) {
+    return {
+      data: {
+        owner,
+        holdings: [],
+        holdingCount: 0,
+        totalValueUsd: 0,
+        totalExitValueUsd: 0,
+        asOf: "live",
+      },
       isDemo: false,
       asOf: "live",
       error: e instanceof Error ? e.message : "request failed",

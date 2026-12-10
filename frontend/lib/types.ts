@@ -186,6 +186,33 @@ export const VenueComparisonSchema = z.object({
 });
 export type VenueComparison = z.infer<typeof VenueComparisonSchema>;
 
+/** One tokenized-stock position held by a connected Solana wallet. */
+export const PortfolioHoldingSchema = z.object({
+  symbol: z.string(),
+  name: z.string(),
+  mint: z.string(),
+  units: z.number(),
+  tokenPrice: z.number(),
+  valueUsd: z.number(),
+  premiumPct: z.number().nullable(),
+  change24hPct: z.number(),
+  liquidityUsd: z.number(),
+  priceImpactPct: z.number(), // to exit the whole position at once
+  exitValueUsd: z.number(), // realizable after impact + fees
+});
+export type PortfolioHolding = z.infer<typeof PortfolioHoldingSchema>;
+
+/** A connected wallet's tokenized-stock positions, priced from CoinGecko. */
+export const PortfolioSchema = z.object({
+  owner: z.string(),
+  holdings: z.array(PortfolioHoldingSchema),
+  holdingCount: z.number(),
+  totalValueUsd: z.number(),
+  totalExitValueUsd: z.number(),
+  asOf: z.string(),
+});
+export type Portfolio = z.infer<typeof PortfolioSchema>;
+
 /** Which way the effective premium must cross the threshold to fire. */
 export const AlertDirection = z.enum(["below", "above"]);
 export type AlertDirection = z.infer<typeof AlertDirection>;

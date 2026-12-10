@@ -12,6 +12,7 @@ import { PersistenceModule } from './persistence/persistence.module';
 import { MarketCacheModule } from './market-cache/market-cache.module';
 import { AlertModule } from './alerts/alert.module';
 import { VenuesModule } from './venues/venues.module';
+import { PortfolioModule } from './portfolio/portfolio.module';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { VenuesModule } from './venues/venues.module';
     MarketCacheModule,
     AlertModule,
     VenuesModule,
+    PortfolioModule,
   ],
   controllers: [AppController],
   providers: [AppService],

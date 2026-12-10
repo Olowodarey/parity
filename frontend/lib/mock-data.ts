@@ -4,6 +4,7 @@ import type {
   CostEstimate,
   Historical,
   SolanaAsset,
+  Portfolio,
   TickerItem,
   VenueComparison,
 } from "./types";
@@ -256,6 +257,46 @@ export function demoVenues(asset: Asset, notionalUsd: number): VenueComparison {
     deepestNetwork: "solana",
     venues,
     spreadPct: null,
+    asOf: DATA_AS_OF,
+  };
+}
+
+/** Sample wallet portfolio for offline/dev — clearly flagged as demo in the UI. */
+export function demoPortfolio(owner: string): Portfolio {
+  const picks = [
+    { sym: "AAPLx", units: 12.5 },
+    { sym: "NVDAx", units: 40 },
+    { sym: "TSLAx", units: 6 },
+  ];
+  const holdings = picks.map(({ sym, units }) => {
+    const a = getDemoAsset(sym);
+    const valueUsd = units * a.tokenPrice;
+    const depth = Math.min(valueUsd / a.liquidityUsd, 1);
+    const priceImpactPct = Math.min(Math.sqrt(depth) * 6.5, 12);
+    const exitValueUsd = valueUsd * (1 - (priceImpactPct + 0.3) / 100);
+    return {
+      symbol: a.symbol,
+      name: a.name,
+      mint: a.mint,
+      units,
+      tokenPrice: a.tokenPrice,
+      valueUsd: Number(valueUsd.toFixed(2)),
+      premiumPct: a.premiumPct,
+      change24hPct: a.change24hPct,
+      liquidityUsd: a.liquidityUsd,
+      priceImpactPct: Number(priceImpactPct.toFixed(2)),
+      exitValueUsd: Number(exitValueUsd.toFixed(2)),
+    };
+  });
+  holdings.sort((x, y) => y.valueUsd - x.valueUsd);
+  return {
+    owner,
+    holdings,
+    holdingCount: holdings.length,
+    totalValueUsd: Number(holdings.reduce((s, h) => s + h.valueUsd, 0).toFixed(2)),
+    totalExitValueUsd: Number(
+      holdings.reduce((s, h) => s + h.exitValueUsd, 0).toFixed(2),
+    ),
     asOf: DATA_AS_OF,
   };
 }

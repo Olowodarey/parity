@@ -1,4 +1,4 @@
-import { z } from 'zod';
+  import { z } from 'zod';
 
 /**
  * Response/request contract — the single source of truth, mirroring
@@ -211,6 +211,36 @@ export const VenueQuerySchema = z.object({
   notional: z.coerce.number().positive().max(100_000_000).default(1000),
 });
 export type VenueQuery = z.infer<typeof VenueQuerySchema>;
+
+/** One tokenized-stock position held by a connected Solana wallet. */
+export const PortfolioHoldingSchema = z.object({
+  symbol: z.string(),
+  name: z.string(),
+  mint: z.string(),
+  units: z.number(), // tokens held
+  tokenPrice: z.number(), // USD, on-chain price (CoinGecko)
+  valueUsd: z.number(), // units * tokenPrice (mark-to-market)
+  premiumPct: z.number().nullable(),
+  change24hPct: z.number(),
+  liquidityUsd: z.number(),
+  /** price impact to exit the whole position at once (pool-depth model) */
+  priceImpactPct: z.number(),
+  /** realizable value after impact + fees — the honest "what you'd actually get" */
+  exitValueUsd: z.number(),
+});
+export type PortfolioHolding = z.infer<typeof PortfolioHoldingSchema>;
+
+/** A connected wallet's tokenized-stock positions, priced from CoinGecko. */
+export const PortfolioSchema = z.object({
+  owner: z.string(),
+  holdings: z.array(PortfolioHoldingSchema), // by value, largest first
+  holdingCount: z.number(),
+  totalValueUsd: z.number(),
+  /** total realizable value if everything were sold now (impact + fees applied) */
+  totalExitValueUsd: z.number(),
+  asOf: z.string(),
+});
+export type Portfolio = z.infer<typeof PortfolioSchema>;
 
 /** Which way the effective premium must cross the threshold to fire. */
 export const AlertDirection = z.enum(['below', 'above']);
