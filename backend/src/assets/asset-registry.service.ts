@@ -4,10 +4,10 @@ import {
   CoinGeckoService,
   type CatalogToken,
 } from '../providers/coingecko.service';
-import { cached } from '../common/cache';
 import { SUPPORTED_ASSETS, type SupportedAsset } from './assets.registry';
 
 const CATALOG_TTL_MS = 6 * 60 * 60 * 1000;
+const FALLBACK_TTL_MS = 2 * 60 * 1000; // retry discovery soon after a blip
 
 /**
  * The supported-asset universe, discovered dynamically rather than hand-listed.
@@ -27,8 +27,29 @@ export class AssetRegistryService {
     private readonly coingecko: CoinGeckoService,
   ) {}
 
+  // Outcome-based cache: a successful full discovery is held for CATALOG_TTL_MS;
+  // a fallback (discovery blipped) is held only briefly so it self-heals. Once
+  // the full universe has been seen it is never regressed back to the seed.
+  private cache: { value: SupportedAsset[]; expires: number } | null = null;
+  private inflight: Promise<SupportedAsset[]> | null = null;
+  private lastFull: SupportedAsset[] | null = null;
+
   async list(): Promise<SupportedAsset[]> {
-    return cached('assets:universe', CATALOG_TTL_MS, () => this.build());
+    const now = Date.now();
+    if (this.cache && this.cache.expires > now) return this.cache.value;
+    if (this.inflight) return this.inflight;
+    this.inflight = this.build()
+      .then(({ assets, full }) => {
+        this.cache = {
+          value: assets,
+          expires: Date.now() + (full ? CATALOG_TTL_MS : FALLBACK_TTL_MS),
+        };
+        return assets;
+      })
+      .finally(() => {
+        this.inflight = null;
+      });
+    return this.inflight;
   }
 
   async findBySymbol(symbol: string): Promise<SupportedAsset | undefined> {
@@ -40,7 +61,7 @@ export class AssetRegistryService {
     return (await this.list()).find((a) => a.mint === mint);
   }
 
-  private async build(): Promise<SupportedAsset[]> {
+  private async build(): Promise<{ assets: SupportedAsset[]; full: boolean }> {
     let discovered: CatalogToken[] = [];
     if (this.config.env.COINGECKO_API_KEY) {
       try {
@@ -48,9 +69,7 @@ export class AssetRegistryService {
           this.config.env.COINGECKO_XSTOCKS_MATCH,
         );
       } catch (e) {
-        this.logger.warn(
-          `Asset discovery failed, using seed only: ${(e as Error).message}`,
-        );
+        this.logger.warn(`Asset discovery failed: ${(e as Error).message}`);
       }
     } else {
       this.logger.warn(
@@ -58,11 +77,21 @@ export class AssetRegistryService {
       );
     }
 
+    // Discovery blipped but we already know the full universe — keep serving it
+    // (retry soon) rather than regressing to the 6-asset seed.
+    if (discovered.length === 0 && this.lastFull) {
+      this.logger.warn(
+        `Discovery unavailable; serving last known universe (${this.lastFull.length} assets), will retry.`,
+      );
+      return { assets: this.lastFull, full: false };
+    }
+
     const merged = mergeWithSeed(discovered);
+    if (discovered.length > 0) this.lastFull = merged;
     this.logger.log(
       `Asset universe: ${merged.length} assets (${discovered.length} discovered, ${SUPPORTED_ASSETS.length} seed)`,
     );
-    return merged;
+    return { assets: merged, full: discovered.length > 0 };
   }
 }
 
