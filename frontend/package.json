@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@solana/web3.js": "^1.99.0",
     "geist": "^1.9.2",
     "lucide-react": "^1.88.0",
     "motion": "^15.0.1",

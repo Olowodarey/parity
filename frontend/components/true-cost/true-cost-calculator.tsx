@@ -5,6 +5,7 @@ import { Card } from "@/components/shared/card";
 import { Button } from "@/components/shared/button";
 import { Badge, StatusDot } from "@/components/shared/badge";
 import { TokenSafety } from "@/components/token/token-safety";
+import { BuyButton } from "@/components/swap/buy-button";
 import { createAlert, fetchAssets, fetchCostEstimate } from "@/lib/api-client";
 import { DATA_AS_OF, DEMO_ASSETS, computeEffectiveCost, getDemoAsset } from "@/lib/mock-data";
 import { formatUsd, formatSignedPct, formatCompactUsd } from "@/lib/format";
@@ -248,6 +249,18 @@ export function TrueCostCalculator() {
             Live data unavailable ({error}); showing sample data.
           </p>
         )}
+      </section>
+
+      {/* Buy at the true cost — non-custodial via Jupiter */}
+      <section className="flex flex-col items-start gap-3">
+        <div>
+          <h2 className="text-xl font-semibold text-ink">Buy it at this price</h2>
+          <p className="mt-1 text-muted">
+            Execute the trade on the deepest Solana route, straight from here. Your wallet signs —
+            Parity never holds your funds.
+          </p>
+        </div>
+        <BuyButton symbol={symbol} amountUsd={amount} />
       </section>
 
       {/* Ranked table */}

@@ -240,6 +240,20 @@ export const TokenIntelSchema = z.object({
 });
 export type TokenIntel = z.infer<typeof TokenIntelSchema>;
 
+/** A built, unsigned buy transaction + the quote behind it (Jupiter, non-custodial). */
+export const SwapBuildSchema = z.object({
+  symbol: z.string(),
+  mint: z.string(),
+  inUsd: z.number(),
+  outAmount: z.string(),
+  outUnits: z.number(),
+  pricePerToken: z.number(),
+  priceImpactPct: z.number(),
+  slippageBps: z.number(),
+  swapTransaction: z.string(), // base64 VersionedTransaction
+});
+export type SwapBuild = z.infer<typeof SwapBuildSchema>;
+
 /** Which way the effective premium must cross the threshold to fire. */
 export const AlertDirection = z.enum(["below", "above"]);
 export type AlertDirection = z.infer<typeof AlertDirection>;

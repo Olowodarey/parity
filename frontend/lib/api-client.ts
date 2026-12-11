@@ -8,12 +8,14 @@ import {
   PriceAlertSchema,
   PortfolioSchema,
   SolanaAssetSchema,
+  SwapBuildSchema,
   TickerItemSchema,
   TokenIntelSchema,
   VenueComparisonSchema,
   type CreateAlert,
   type DataEnvelope,
   type PriceAlert,
+  type SwapBuild,
 } from "./types";
 import {
   DATA_AS_OF,
@@ -201,6 +203,45 @@ export async function fetchPortfolio(owner: string) {
         totalExitValueUsd: 0,
         asOf: "live",
       },
+      isDemo: false,
+      asOf: "live",
+      error: e instanceof Error ? e.message : "request failed",
+    };
+  }
+}
+
+/**
+ * Build a non-custodial buy transaction (USDC -> xStock) via Jupiter. Requires
+ * a live backend — there is no sample tx to sign. Returns the quote + the
+ * base64 transaction for the wallet to sign and send.
+ */
+export async function buildBuy(
+  symbol: string,
+  amountUsd: number,
+  owner: string,
+): Promise<DataEnvelope<SwapBuild | null>> {
+  if (!API_BASE) {
+    return { data: null, isDemo: true, asOf: DATA_AS_OF, error: "Buying needs the live backend" };
+  }
+  try {
+    const res = await fetch(`${API_BASE}/swap/buy`, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({ symbol, amountUsd, owner }),
+    });
+    if (!res.ok) {
+      const body: unknown = await res.json().catch(() => null);
+      const msg =
+        body && typeof body === "object" && "message" in body && typeof body.message === "string"
+          ? body.message
+          : `${res.status} ${res.statusText}`;
+      throw new Error(msg);
+    }
+    const json: unknown = await res.json();
+    return { data: SwapBuildSchema.parse(json), isDemo: false, asOf: "live" };
+  } catch (e) {
+    return {
+      data: null,
       isDemo: false,
       asOf: "live",
       error: e instanceof Error ? e.message : "request failed",

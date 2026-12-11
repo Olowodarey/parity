@@ -14,6 +14,7 @@ import { AlertModule } from './alerts/alert.module';
 import { VenuesModule } from './venues/venues.module';
 import { PortfolioModule } from './portfolio/portfolio.module';
 import { TokenModule } from './token/token.module';
+import { SwapModule } from './swap/swap.module';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { TokenModule } from './token/token.module';
     VenuesModule,
     PortfolioModule,
     TokenModule,
+    SwapModule,
   ],
   controllers: [AppController],
   providers: [AppService],

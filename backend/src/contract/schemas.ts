@@ -272,6 +272,30 @@ export const TokenIntelSchema = z.object({
 });
 export type TokenIntel = z.infer<typeof TokenIntelSchema>;
 
+/** POST /swap/buy body — build a non-custodial USDC->xStock buy via Jupiter. */
+export const CreateSwapSchema = z.object({
+  symbol: z.string().min(1).max(16),
+  amountUsd: z.coerce.number().positive().max(1_000_000),
+  owner: z.string().min(32).max(44), // the connecting wallet's public key
+});
+export type CreateSwap = z.infer<typeof CreateSwapSchema>;
+
+/** A built, unsigned buy transaction plus the quote behind it. The wallet signs
+ * and sends `swapTransaction`; Parity never holds funds or signs. */
+export const SwapBuildSchema = z.object({
+  symbol: z.string(),
+  mint: z.string(),
+  inUsd: z.number(), // USDC spent
+  outAmount: z.string(), // output in token base units (integer string)
+  outUnits: z.number(), // output in whole tokens
+  pricePerToken: z.number(), // effective USD price per token for this route
+  priceImpactPct: z.number(),
+  slippageBps: z.number(),
+  /** base64 serialized VersionedTransaction for the wallet to sign + send */
+  swapTransaction: z.string(),
+});
+export type SwapBuild = z.infer<typeof SwapBuildSchema>;
+
 /** Which way the effective premium must cross the threshold to fire. */
 export const AlertDirection = z.enum(['below', 'above']);
 export type AlertDirection = z.infer<typeof AlertDirection>;
