@@ -15,7 +15,8 @@ async function bootstrap() {
 
   app.enableCors({
     origin: config.corsOrigins,
-    methods: ['GET'],
+    methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['content-type', 'accept'],
   });
 
   await app.listen(config.env.PORT);
