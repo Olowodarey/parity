@@ -12,6 +12,7 @@ const NAV_LINKS = [
   { label: "Markets", href: "/markets" },
   { label: "True cost", href: "/true-cost" },
   { label: "Across chains", href: "/venues" },
+  { label: "Mispricing", href: "/arbitrage" },
   { label: "Portfolio", href: "/portfolio" },
   { label: "Compare", href: "/compare" },
   { label: "Methodology", href: "/methodology" },

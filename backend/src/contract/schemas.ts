@@ -306,6 +306,42 @@ export const SwapBuildSchema = z.object({
 });
 export type SwapBuild = z.infer<typeof SwapBuildSchema>;
 
+/** A live cross-chain price dislocation: buy cheap on one chain, richer on another. */
+export const ArbOpportunitySchema = z.object({
+  symbol: z.string(),
+  name: z.string(),
+  buyNetwork: z.string(),
+  buyNetworkLabel: z.string(),
+  buyPrice: z.number(),
+  sellNetwork: z.string(),
+  sellNetworkLabel: z.string(),
+  sellPrice: z.number(),
+  /** (sell - buy) / buy * 100 */
+  spreadPct: z.number(),
+  /** min liquidity of the two legs — how much the gap could realistically absorb */
+  tradableLiquidityUsd: z.number(),
+  /** how many chains had enough liquidity to be a leg */
+  venueCount: z.number(),
+});
+export type ArbOpportunity = z.infer<typeof ArbOpportunitySchema>;
+
+/** Cross-chain arbitrage scan across the most-liquid assets, all from CoinGecko. */
+export const ArbScanSchema = z.object({
+  notionalUsd: z.number(),
+  scanned: z.number(),
+  opportunities: z.array(ArbOpportunitySchema), // biggest spread first
+  asOf: z.string(),
+});
+export type ArbScan = z.infer<typeof ArbScanSchema>;
+
+/** GET /arbitrage query. */
+export const ArbQuerySchema = z.object({
+  limit: z.coerce.number().positive().max(100).default(30),
+  notional: z.coerce.number().positive().max(100_000_000).default(500),
+  minSpread: z.coerce.number().min(0).max(1000).default(1),
+});
+export type ArbQuery = z.infer<typeof ArbQuerySchema>;
+
 /** Which way the effective premium must cross the threshold to fire. */
 export const AlertDirection = z.enum(['below', 'above']);
 export type AlertDirection = z.infer<typeof AlertDirection>;

@@ -4,6 +4,7 @@ import type {
   CostEstimate,
   Historical,
   SolanaAsset,
+  ArbScan,
   Portfolio,
   TickerItem,
   TokenIntel,
@@ -322,6 +323,39 @@ export function demoTokenIntel(mint: string, symbol = "AAPLx", name = "Apple"): 
     mintAuthority: null,
     freezeAuthority: "A4Md9yKpVQ3RxStocksFreezeAuth11111111111111",
     activity24h: { buys: 371, sells: 508, buyers: 103, sellers: 182, uniqueTraders: 199 },
+    asOf: DATA_AS_OF,
+  };
+}
+
+/** Sample cross-chain arbitrage scan — modeled on the real live shape. */
+export function demoArbScan(notionalUsd: number): ArbScan {
+  const rows = [
+    { symbol: "AAPLx", name: "Apple", buy: ["eth", "Ethereum", 297.61], sell: ["bsc", "BNB Chain", 343.94], liq: 1427 },
+    { symbol: "SPYx", name: "S&P 500 ETF", buy: ["bsc", "BNB Chain", 569.6], sell: ["eth", "Ethereum", 678.9], liq: 1336 },
+    { symbol: "TSLAx", name: "Tesla", buy: ["solana", "Solana", 352.7], sell: ["bsc", "BNB Chain", 384.29], liq: 347 },
+    { symbol: "AMZNx", name: "Amazon", buy: ["eth", "Ethereum", 240.69], sell: ["solana", "Solana", 253.32], liq: 2587 },
+    { symbol: "GOOGLx", name: "Alphabet", buy: ["eth", "Ethereum", 266.56], sell: ["bsc", "BNB Chain", 280.06], liq: 3255 },
+  ] as const;
+  const opportunities = rows.map((r) => {
+    const spreadPct = Number((((r.sell[2] as number) - (r.buy[2] as number)) / (r.buy[2] as number) * 100).toFixed(2));
+    return {
+      symbol: r.symbol,
+      name: r.name,
+      buyNetwork: r.buy[0] as string,
+      buyNetworkLabel: r.buy[1] as string,
+      buyPrice: r.buy[2] as number,
+      sellNetwork: r.sell[0] as string,
+      sellNetworkLabel: r.sell[1] as string,
+      sellPrice: r.sell[2] as number,
+      spreadPct,
+      tradableLiquidityUsd: r.liq,
+      venueCount: 3,
+    };
+  });
+  return {
+    notionalUsd,
+    scanned: 25,
+    opportunities,
     asOf: DATA_AS_OF,
   };
 }

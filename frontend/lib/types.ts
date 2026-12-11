@@ -164,6 +164,31 @@ export const OverviewSchema = z.object({
 });
 export type Overview = z.infer<typeof OverviewSchema>;
 
+/** A live cross-chain price dislocation (buy cheap on one chain, richer on another). */
+export const ArbOpportunitySchema = z.object({
+  symbol: z.string(),
+  name: z.string(),
+  buyNetwork: z.string(),
+  buyNetworkLabel: z.string(),
+  buyPrice: z.number(),
+  sellNetwork: z.string(),
+  sellNetworkLabel: z.string(),
+  sellPrice: z.number(),
+  spreadPct: z.number(),
+  tradableLiquidityUsd: z.number(),
+  venueCount: z.number(),
+});
+export type ArbOpportunity = z.infer<typeof ArbOpportunitySchema>;
+
+/** Cross-chain arbitrage scan across the most-liquid assets, all from CoinGecko. */
+export const ArbScanSchema = z.object({
+  notionalUsd: z.number(),
+  scanned: z.number(),
+  opportunities: z.array(ArbOpportunitySchema),
+  asOf: z.string(),
+});
+export type ArbScan = z.infer<typeof ArbScanSchema>;
+
 /** One chain's trading picture for a tokenized stock (all from CoinGecko). */
 export const VenueSchema = z.object({
   network: z.string(),
