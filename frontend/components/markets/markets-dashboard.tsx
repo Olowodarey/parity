@@ -5,6 +5,7 @@ import { RefreshCw, Search } from "lucide-react";
 import { OverviewStats } from "./overview-stats";
 import { AssetsTable, type SortDir, type SortKey } from "./assets-table";
 import { Badge, StatusDot } from "@/components/shared/badge";
+import { Pagination } from "@/components/shared/pagination";
 import { fetchAssets, fetchOverview } from "@/lib/api-client";
 import { DATA_AS_OF, DEMO_ASSETS, DEMO_OVERVIEW } from "@/lib/mock-data";
 import { cn } from "@/lib/cn";
@@ -30,6 +31,8 @@ const PRESETS: { label: string; key: SortKey; dir: SortDir }[] = [
 /** Hide dust below this liquidity when "Tradeable only" is on. */
 const MIN_TRADEABLE_LIQ = 10_000;
 
+const PAGE_SIZE = 25;
+
 export function MarketsDashboard() {
   const [assets, setAssets] = useState<Asset[]>(DEMO_ASSETS);
   const [overview, setOverview] = useState<Overview>(DEMO_OVERVIEW);
@@ -42,6 +45,7 @@ export function MarketsDashboard() {
   const [sortKey, setSortKey] = useState<SortKey>("liquidityUsd");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [tradeableOnly, setTradeableOnly] = useState(false);
+  const [page, setPage] = useState(1);
 
   // No synchronous setState here — the loading flag is set by callers (below),
   // keeping the mount effect free of synchronous state updates.
@@ -75,6 +79,7 @@ export function MarketsDashboard() {
   }, [load]);
 
   function onSort(key: SortKey) {
+    setPage(1);
     if (key === sortKey) {
       setSortDir((d) => (d === "asc" ? "desc" : "asc"));
     } else {
@@ -108,6 +113,10 @@ export function MarketsDashboard() {
       return (Number(xv) - Number(yv)) * dir;
     });
   }, [assets, query, sortKey, sortDir, tradeableOnly]);
+
+  const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const safePage = Math.min(Math.max(1, page), pageCount);
+  const pagedRows = rows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   return (
     <div className="space-y-8">
@@ -160,6 +169,7 @@ export function MarketsDashboard() {
                 onClick={() => {
                   setSortKey(p.key);
                   setSortDir(p.dir);
+                  setPage(1);
                 }}
                 className={cn(
                   "rounded-full border px-3.5 py-1.5 text-sm transition-colors",
@@ -182,7 +192,10 @@ export function MarketsDashboard() {
               <input
                 type="search"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setPage(1);
+                }}
                 placeholder="Search symbol or company"
                 aria-label="Search assets"
                 className="h-10 w-full rounded-full border border-line bg-panel pl-9 pr-4 text-sm text-ink placeholder:text-faint focus-visible:border-accent/60"
@@ -192,7 +205,10 @@ export function MarketsDashboard() {
               <input
                 type="checkbox"
                 checked={tradeableOnly}
-                onChange={(e) => setTradeableOnly(e.target.checked)}
+                onChange={(e) => {
+                  setTradeableOnly(e.target.checked);
+                  setPage(1);
+                }}
                 className="size-4 rounded border-line bg-card accent-accent"
               />
               Tradeable only
@@ -207,7 +223,18 @@ export function MarketsDashboard() {
       </div>
 
       {rows.length > 0 ? (
-        <AssetsTable assets={rows} sortKey={sortKey} sortDir={sortDir} onSort={onSort} />
+        <div className="space-y-6">
+          <AssetsTable assets={pagedRows} sortKey={sortKey} sortDir={sortDir} onSort={onSort} />
+          {pageCount > 1 && (
+            <div className="flex flex-col items-center gap-3">
+              <Pagination page={safePage} pageCount={pageCount} onPage={setPage} />
+              <p className="text-xs text-faint">
+                Showing {(safePage - 1) * PAGE_SIZE + 1}–
+                {Math.min(safePage * PAGE_SIZE, rows.length)} of {rows.length}
+              </p>
+            </div>
+          )}
+        </div>
       ) : (
         <div className="rounded-[var(--radius-card)] border border-line bg-panel px-6 py-16 text-center text-muted">
           {query ? `No assets match “${query}”.` : "No market data available."}
