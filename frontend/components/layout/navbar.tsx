@@ -7,18 +7,14 @@ import { Logo } from "@/components/shared/logo";
 import { ButtonLink } from "@/components/shared/button";
 import { cn } from "@/lib/cn";
 
-/** On-page sections — real destinations, not invented routes. */
+/** Real app routes — landing-page anchor links removed. */
 const NAV_LINKS = [
   { label: "Markets", href: "/markets" },
   { label: "True cost", href: "/true-cost" },
   { label: "Across chains", href: "/venues" },
   { label: "Portfolio", href: "/portfolio" },
   { label: "Compare", href: "/compare" },
-  { label: "Platform", href: "/#platform" },
-  { label: "Features", href: "/#demo" },
-  { label: "Methodology", href: "/#methodology" },
-  { label: "Data sources", href: "/#data-sources" },
-  { label: "About", href: "/#about" },
+  { label: "Methodology", href: "/methodology" },
 ];
 
 export function Navbar() {
