@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { Logo } from "@/components/shared/logo";
-import { ButtonLink } from "@/components/shared/button";
+import { WalletButton } from "@/components/wallet/wallet-button";
 import { cn } from "@/lib/cn";
 
 /** Real app routes — landing-page anchor links removed. */
@@ -64,9 +64,7 @@ export function Navbar() {
         </ul>
 
         <div className="hidden items-center gap-3 lg:flex">
-          <ButtonLink href="/markets" variant="primary" size="md">
-            Explore markets
-          </ButtonLink>
+          <WalletButton />
         </div>
 
         <button
@@ -96,14 +94,7 @@ export function Navbar() {
               </li>
             ))}
             <li className="pt-2">
-              <ButtonLink
-                href="/markets"
-                variant="primary"
-                size="lg"
-                className="w-full"
-              >
-                Explore markets
-              </ButtonLink>
+              <WalletButton className="w-full justify-center" />
             </li>
           </ul>
         </div>

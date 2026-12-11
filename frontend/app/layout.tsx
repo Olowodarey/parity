@@ -4,6 +4,7 @@ import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
+import { WalletProvider } from "@/components/wallet/wallet-provider";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 const description =
@@ -51,9 +52,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a href="#top" className="skip-link">
           Skip to content
         </a>
-        <Navbar />
-        <main className="flex-1">{children}</main>
-        <Footer />
+        <WalletProvider>
+          <Navbar />
+          <main className="flex-1">{children}</main>
+          <Footer />
+        </WalletProvider>
       </body>
     </html>
   );

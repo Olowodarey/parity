@@ -5,7 +5,7 @@ import { VersionedTransaction } from "@solana/web3.js";
 import { Card } from "@/components/shared/card";
 import { Button } from "@/components/shared/button";
 import { Badge } from "@/components/shared/badge";
-import { useWallet } from "@/lib/use-wallet";
+import { useWallet } from "@/components/wallet/wallet-provider";
 import { buildBuy } from "@/lib/api-client";
 import { formatUsd } from "@/lib/format";
 import type { SwapBuild } from "@/lib/types";

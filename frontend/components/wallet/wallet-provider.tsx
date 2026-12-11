@@ -1,11 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 
 /**
- * Minimal Solana wallet connect via the injected Phantom provider — no npm
- * dependency, no SSR pitfalls. Enough for read-only portfolio use (we only need
- * the public key). Upgrade path: @solana/wallet-adapter for a multi-wallet modal.
+ * One shared Solana wallet connection for the whole app, via the injected
+ * Phantom provider (no npm dependency, no SSR pitfalls). Mounted once in the
+ * root layout so connecting in the navbar is seen everywhere (portfolio, buy).
  */
 interface PhantomProvider {
   isPhantom?: boolean;
@@ -27,7 +34,18 @@ function getProvider(): PhantomProvider | null {
   return p?.isPhantom ? p : null;
 }
 
-export function useWallet() {
+interface WalletState {
+  address: string | null;
+  installed: boolean;
+  connecting: boolean;
+  connect: () => Promise<void>;
+  disconnect: () => Promise<void>;
+  signAndSend: (transaction: unknown) => Promise<string>;
+}
+
+const WalletContext = createContext<WalletState | null>(null);
+
+export function WalletProvider({ children }: { children: ReactNode }) {
   const [address, setAddress] = useState<string | null>(null);
   const [installed, setInstalled] = useState(true);
   const [connecting, setConnecting] = useState(false);
@@ -35,12 +53,9 @@ export function useWallet() {
   useEffect(() => {
     const p = getProvider();
     if (!p) {
-      // Deferred so it isn't a synchronous setState in the effect; also keeps
-      // the server/first-client render in agreement (installed defaults true).
       queueMicrotask(() => setInstalled(false));
       return;
     }
-    // Reconnect silently if the site is already trusted.
     void p
       .connect({ onlyIfTrusted: true })
       .then((r) => setAddress(r.publicKey.toString()))
@@ -69,7 +84,7 @@ export function useWallet() {
       const r = await p.connect();
       setAddress(r.publicKey.toString());
     } catch {
-      // user rejected — leave disconnected
+      // user rejected
     } finally {
       setConnecting(false);
     }
@@ -81,7 +96,6 @@ export function useWallet() {
     setAddress(null);
   }, []);
 
-  /** Sign + send a transaction object through the wallet; returns the signature. */
   const signAndSend = useCallback(async (transaction: unknown): Promise<string> => {
     const p = getProvider();
     if (!p) throw new Error("No Solana wallet connected");
@@ -89,5 +103,17 @@ export function useWallet() {
     return signature;
   }, []);
 
-  return { address, installed, connecting, connect, disconnect, signAndSend };
+  return (
+    <WalletContext.Provider
+      value={{ address, installed, connecting, connect, disconnect, signAndSend }}
+    >
+      {children}
+    </WalletContext.Provider>
+  );
+}
+
+export function useWallet(): WalletState {
+  const ctx = useContext(WalletContext);
+  if (!ctx) throw new Error("useWallet must be used within <WalletProvider>");
+  return ctx;
 }

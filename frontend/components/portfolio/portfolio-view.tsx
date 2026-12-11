@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Card } from "@/components/shared/card";
 import { Button } from "@/components/shared/button";
 import { Badge, StatusDot } from "@/components/shared/badge";
-import { useWallet } from "@/lib/use-wallet";
+import { useWallet } from "@/components/wallet/wallet-provider";
 import { fetchPortfolio } from "@/lib/api-client";
 import { formatUsd, formatSignedPct, formatCompactUsd, shortAddress } from "@/lib/format";
 import { cn } from "@/lib/cn";
