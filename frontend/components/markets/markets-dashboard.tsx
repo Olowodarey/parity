@@ -33,6 +33,22 @@ const MIN_TRADEABLE_LIQ = 10_000;
 
 const PAGE_SIZE = 25;
 
+/** Asset-class tabs (value is the Asset.assetType, or "all"). */
+const CATEGORIES: { label: string; value: "all" | Asset["assetType"] }[] = [
+  { label: "All", value: "all" },
+  { label: "Stocks", value: "stock" },
+  { label: "ETFs", value: "etf" },
+  { label: "Commodities", value: "commodity" },
+  { label: "Indices", value: "index" },
+];
+
+/** "Top N" scope — caps the ranked list to the strongest by the current sort. */
+const SCOPES: { label: string; limit: number | null }[] = [
+  { label: "Top 100", limit: 100 },
+  { label: "Top 250", limit: 250 },
+  { label: "All", limit: null },
+];
+
 export function MarketsDashboard() {
   const [assets, setAssets] = useState<Asset[]>(DEMO_ASSETS);
   const [overview, setOverview] = useState<Overview>(DEMO_OVERVIEW);
@@ -45,6 +61,8 @@ export function MarketsDashboard() {
   const [sortKey, setSortKey] = useState<SortKey>("liquidityUsd");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [tradeableOnly, setTradeableOnly] = useState(false);
+  const [category, setCategory] = useState<"all" | Asset["assetType"]>("all");
+  const [scopeLimit, setScopeLimit] = useState<number | null>(100);
   const [page, setPage] = useState(1);
 
   // No synchronous setState here — the loading flag is set by callers (below),
@@ -101,8 +119,11 @@ export function MarketsDashboard() {
     if (tradeableOnly) {
       filtered = filtered.filter((a) => a.liquidityUsd >= MIN_TRADEABLE_LIQ);
     }
+    if (category !== "all") {
+      filtered = filtered.filter((a) => a.assetType === category);
+    }
     const dir = sortDir === "asc" ? 1 : -1;
-    return [...filtered].sort((x, y) => {
+    const sorted = [...filtered].sort((x, y) => {
       if (sortKey === "symbol") return x.symbol.localeCompare(y.symbol) * dir;
       const xv = x[sortKey];
       const yv = y[sortKey];
@@ -112,7 +133,16 @@ export function MarketsDashboard() {
       if (yv == null) return -1;
       return (Number(xv) - Number(yv)) * dir;
     });
-  }, [assets, query, sortKey, sortDir, tradeableOnly]);
+    // "Top N" caps the already-sorted list to the strongest by the current sort.
+    return scopeLimit != null ? sorted.slice(0, scopeLimit) : sorted;
+  }, [assets, query, sortKey, sortDir, tradeableOnly, category, scopeLimit]);
+
+  // Counts per category (from the full live set) for the tab labels.
+  const catCounts = useMemo(() => {
+    const m: Record<string, number> = { all: assets.length };
+    for (const a of assets) m[a.assetType] = (m[a.assetType] ?? 0) + 1;
+    return m;
+  }, [assets]);
 
   const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const safePage = Math.min(Math.max(1, page), pageCount);
@@ -155,10 +185,40 @@ export function MarketsDashboard() {
 
       <OverviewStats overview={overview} />
 
+      {/* Category tabs */}
+      <div className="flex flex-wrap gap-1 border-b border-line" role="tablist" aria-label="Asset class">
+        {CATEGORIES.map((c) => {
+          const active = category === c.value;
+          const count = catCounts[c.value] ?? 0;
+          return (
+            <button
+              key={c.value}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                setCategory(c.value);
+                setPage(1);
+              }}
+              className={cn(
+                "-mb-px border-b-2 px-4 py-2.5 text-sm transition-colors",
+                active
+                  ? "border-accent text-ink"
+                  : "border-transparent text-muted hover:text-ink",
+              )}
+            >
+              {c.label}
+              {count > 0 && <span className="ml-1.5 text-xs text-faint">{count}</span>}
+            </button>
+          );
+        })}
+      </div>
+
       {/* Toolbar */}
       <div className="space-y-4">
-        {/* Sort presets */}
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sort presets">
+        {/* Sort presets + scope */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sort presets">
           {PRESETS.map((p) => {
             const active = sortKey === p.key && sortDir === p.dir;
             return (
@@ -182,6 +242,31 @@ export function MarketsDashboard() {
               </button>
             );
           })}
+          </div>
+
+          {/* Top-N scope */}
+          <div className="flex items-center gap-1 rounded-full border border-line bg-card p-0.5" role="group" aria-label="How many to show">
+            {SCOPES.map((s) => {
+              const active = scopeLimit === s.limit;
+              return (
+                <button
+                  key={s.label}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setScopeLimit(s.limit);
+                    setPage(1);
+                  }}
+                  className={cn(
+                    "rounded-full px-3 py-1 text-sm transition-colors",
+                    active ? "bg-accent/15 text-accent" : "text-muted hover:text-ink",
+                  )}
+                >
+                  {s.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Search + filters */}

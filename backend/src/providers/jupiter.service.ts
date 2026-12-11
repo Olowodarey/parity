@@ -114,7 +114,8 @@ export class JupiterService {
     const rawOut = quote.outAmount;
     return {
       swapTransaction: swap.swapTransaction,
-      outAmount: typeof rawOut === 'number' ? String(rawOut) : (rawOut as string),
+      outAmount:
+        typeof rawOut === 'number' ? String(rawOut) : (rawOut as string),
       priceImpactPct: Number(quote.priceImpactPct ?? 0),
     };
   }

@@ -195,14 +195,15 @@ export class CoinGeckoService {
   }
 
   /**
-   * Discover tokenized stocks by scanning the full CoinGecko coin list for a
+   * Discover tokenized RWA by scanning the full CoinGecko coin list for a
    * name/id match and keeping those that have a Solana mint.
    *
    * One call to `/coins/list?include_platform=true` yields id, symbol, name and
    * the on-chain address per platform, so we get the mint without an N+1
    * per-coin lookup. The result is cached for hours — the catalog changes
-   * rarely. `match` is a case-insensitive substring (default "xstock");
-   * isolated here so it can be corrected against the live catalog.
+   * rarely. `match` is a comma-separated list of case-insensitive terms (the
+   * tokenized-stock/RWA issuers); a token matching any term is kept. Isolated
+   * here so it can be corrected against the live catalog.
    */
   async discoverSolanaTokens(match: string): Promise<CatalogToken[]> {
     return cached(`cg:catalog:${match.toLowerCase()}`, 6 * 60 * 60 * 1000, () =>
@@ -229,15 +230,17 @@ export class CoinGeckoService {
       2,
     );
 
-    const needle = match.toLowerCase();
+    const needles = match
+      .toLowerCase()
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
     const out: CatalogToken[] = [];
     for (const c of raw) {
-      const id = typeof c.id === 'string' ? c.id : '';
+      const id = (typeof c.id === 'string' ? c.id : '').toLowerCase();
       const name = typeof c.name === 'string' ? c.name : '';
-      if (
-        !id.toLowerCase().includes(needle) &&
-        !name.toLowerCase().includes(needle)
-      ) {
+      const hay = `${id} ${name.toLowerCase()}`;
+      if (!needles.some((n) => hay.includes(n))) {
         continue;
       }
       const mint = c.platforms?.solana;

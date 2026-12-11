@@ -167,6 +167,7 @@ export class MarketService {
       issuer: reg.issuer,
       chain: reg.chain,
       mint: reg.mint,
+      assetType: reg.assetType ?? 'stock',
       tokenProgram: sol?.program ?? 'Token-2022',
       tokenPrice: market.tokenPriceUsd,
       referencePrice:
