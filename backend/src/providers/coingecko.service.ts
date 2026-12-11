@@ -223,9 +223,10 @@ export class CoinGeckoService {
       { headers: this.headers() },
       // The full coin list is multi-MB and can take ~30s; use its own timeout.
       this.config.env.COINGECKO_CATALOG_TIMEOUT_MS,
-      // Don't retry: on an outage the caller falls back to the seed, and a
-      // retry would only double how long the first request blocks.
-      0,
+      // Retry the big discovery call: it's cached for hours, and on a flaky
+      // network a connection blip shouldn't drop the whole universe. The
+      // registry also short-caches a fallback so it self-heals regardless.
+      2,
     );
 
     const needle = match.toLowerCase();
