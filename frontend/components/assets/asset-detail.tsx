@@ -203,6 +203,7 @@ export function AssetDetail({ symbol }: { symbol: string }) {
               <AreaChart
                 id="detail-price"
                 values={historical?.points.length ? historical.points.map((p) => p.close) : asset.spark}
+                points={historical?.points.length ? historical.points : undefined}
                 tone={premiumTone(asset.premiumPct)}
                 height={200}
                 ariaLabel={`${asset.symbol} price history`}
