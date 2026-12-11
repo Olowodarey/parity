@@ -12,6 +12,7 @@ import { PersistenceModule } from './persistence/persistence.module';
 import { MarketCacheModule } from './market-cache/market-cache.module';
 import { AlertModule } from './alerts/alert.module';
 import { VenuesModule } from './venues/venues.module';
+import { ArbitrageModule } from './arbitrage/arbitrage.module';
 import { PortfolioModule } from './portfolio/portfolio.module';
 import { TokenModule } from './token/token.module';
 import { SwapModule } from './swap/swap.module';
@@ -29,6 +30,7 @@ import { SwapModule } from './swap/swap.module';
     MarketCacheModule,
     AlertModule,
     VenuesModule,
+    ArbitrageModule,
     PortfolioModule,
     TokenModule,
     SwapModule,

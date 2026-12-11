@@ -1,4 +1,5 @@
 import {
+  ArbScanSchema,
   AssetSchema,
   CorporateActionSchema,
   CostEstimateSchema,
@@ -25,6 +26,7 @@ import {
   DEMO_SOLANA_ASSET,
   DEMO_TICKER,
   computeEffectiveCost,
+  demoArbScan,
   demoHistory,
   demoPortfolio,
   demoTokenIntel,
@@ -270,6 +272,20 @@ export async function fetchTokenIntel(mint: string, symbol?: string, name?: stri
       demoTokenIntel(mint, symbol, name),
       e instanceof Error ? e.message : "request failed",
     );
+  }
+}
+
+export async function fetchArbitrage(notionalUsd = 500, limit = 30, minSpread = 1) {
+  if (!API_BASE) return demo(demoArbScan(notionalUsd));
+  try {
+    const params = new URLSearchParams({
+      notional: String(notionalUsd),
+      limit: String(limit),
+      minSpread: String(minSpread),
+    });
+    return await live(`/arbitrage?${params}`, ArbScanSchema);
+  } catch (e) {
+    return demo(demoArbScan(notionalUsd), e instanceof Error ? e.message : "request failed");
   }
 }
 

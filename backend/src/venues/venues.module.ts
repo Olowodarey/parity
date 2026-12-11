@@ -7,5 +7,6 @@ import { VenuesController } from './venues.controller';
   imports: [ProvidersModule],
   controllers: [VenuesController],
   providers: [VenuesService],
+  exports: [VenuesService],
 })
 export class VenuesModule {}
