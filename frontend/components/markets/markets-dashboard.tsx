@@ -5,6 +5,7 @@ import { RefreshCw, Search } from "lucide-react";
 import { OverviewStats } from "./overview-stats";
 import { AssetsTable, type SortDir, type SortKey } from "./assets-table";
 import { Badge, StatusDot } from "@/components/shared/badge";
+import { Pagination } from "@/components/shared/pagination";
 import { fetchAssets, fetchOverview } from "@/lib/api-client";
 import { DATA_AS_OF, DEMO_ASSETS, DEMO_OVERVIEW } from "@/lib/mock-data";
 import { cn } from "@/lib/cn";
@@ -18,6 +19,20 @@ const NUMERIC_KEYS: SortKey[] = [
   "volume24hUsd",
 ];
 
+/** One-click sort presets so the performers (or the deepest/most active) rise. */
+const PRESETS: { label: string; key: SortKey; dir: SortDir }[] = [
+  { label: "Most liquid", key: "liquidityUsd", dir: "desc" },
+  { label: "Top gainers", key: "change24hPct", dir: "desc" },
+  { label: "Top losers", key: "change24hPct", dir: "asc" },
+  { label: "Most active", key: "volume24hUsd", dir: "desc" },
+  { label: "Biggest premium", key: "premiumPct", dir: "desc" },
+];
+
+/** Hide dust below this liquidity when "Tradeable only" is on. */
+const MIN_TRADEABLE_LIQ = 10_000;
+
+const PAGE_SIZE = 25;
+
 export function MarketsDashboard() {
   const [assets, setAssets] = useState<Asset[]>(DEMO_ASSETS);
   const [overview, setOverview] = useState<Overview>(DEMO_OVERVIEW);
@@ -29,6 +44,8 @@ export function MarketsDashboard() {
   const [query, setQuery] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("liquidityUsd");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
+  const [tradeableOnly, setTradeableOnly] = useState(false);
+  const [page, setPage] = useState(1);
 
   // No synchronous setState here — the loading flag is set by callers (below),
   // keeping the mount effect free of synchronous state updates.
@@ -62,6 +79,7 @@ export function MarketsDashboard() {
   }, [load]);
 
   function onSort(key: SortKey) {
+    setPage(1);
     if (key === sortKey) {
       setSortDir((d) => (d === "asc" ? "desc" : "asc"));
     } else {
@@ -72,7 +90,7 @@ export function MarketsDashboard() {
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const filtered = q
+    let filtered = q
       ? assets.filter(
           (a) =>
             a.symbol.toLowerCase().includes(q) ||
@@ -80,12 +98,25 @@ export function MarketsDashboard() {
             a.underlyingSymbol.toLowerCase().includes(q),
         )
       : assets;
+    if (tradeableOnly) {
+      filtered = filtered.filter((a) => a.liquidityUsd >= MIN_TRADEABLE_LIQ);
+    }
     const dir = sortDir === "asc" ? 1 : -1;
     return [...filtered].sort((x, y) => {
       if (sortKey === "symbol") return x.symbol.localeCompare(y.symbol) * dir;
-      return (Number(x[sortKey]) - Number(y[sortKey])) * dir;
+      const xv = x[sortKey];
+      const yv = y[sortKey];
+      // Missing values (e.g. premium with no reference) always sink to the end.
+      if (xv == null && yv == null) return 0;
+      if (xv == null) return 1;
+      if (yv == null) return -1;
+      return (Number(xv) - Number(yv)) * dir;
     });
-  }, [assets, query, sortKey, sortDir]);
+  }, [assets, query, sortKey, sortDir, tradeableOnly]);
+
+  const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const safePage = Math.min(Math.max(1, page), pageCount);
+  const pagedRows = rows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   return (
     <div className="space-y-8">
@@ -125,25 +156,85 @@ export function MarketsDashboard() {
       <OverviewStats overview={overview} />
 
       {/* Toolbar */}
-      <div className="flex items-center justify-between gap-4">
-        <div className="relative w-full max-w-xs">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint" aria-hidden />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search symbol or company"
-            aria-label="Search assets"
-            className="h-10 w-full rounded-full border border-line bg-panel pl-9 pr-4 text-sm text-ink placeholder:text-faint focus-visible:border-accent/60"
-          />
+      <div className="space-y-4">
+        {/* Sort presets */}
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sort presets">
+          {PRESETS.map((p) => {
+            const active = sortKey === p.key && sortDir === p.dir;
+            return (
+              <button
+                key={p.label}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setSortKey(p.key);
+                  setSortDir(p.dir);
+                  setPage(1);
+                }}
+                className={cn(
+                  "rounded-full border px-3.5 py-1.5 text-sm transition-colors",
+                  active
+                    ? "border-accent/50 bg-accent/10 text-accent"
+                    : "border-line bg-card text-muted hover:border-line-strong hover:text-ink",
+                )}
+              >
+                {p.label}
+              </button>
+            );
+          })}
         </div>
-        <span className="shrink-0 text-sm text-faint">
-          {rows.length} {rows.length === 1 ? "asset" : "assets"}
-        </span>
+
+        {/* Search + filters */}
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="relative w-full max-w-xs">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint" aria-hidden />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search symbol or company"
+                aria-label="Search assets"
+                className="h-10 w-full rounded-full border border-line bg-panel pl-9 pr-4 text-sm text-ink placeholder:text-faint focus-visible:border-accent/60"
+              />
+            </div>
+            <label className="flex cursor-pointer select-none items-center gap-2 text-sm text-muted">
+              <input
+                type="checkbox"
+                checked={tradeableOnly}
+                onChange={(e) => {
+                  setTradeableOnly(e.target.checked);
+                  setPage(1);
+                }}
+                className="size-4 rounded border-line bg-card accent-accent"
+              />
+              Tradeable only
+            </label>
+          </div>
+          <span className="shrink-0 text-sm text-faint">
+            {rows.length}
+            {tradeableOnly || query ? ` of ${assets.length}` : ""}{" "}
+            {rows.length === 1 ? "asset" : "assets"}
+          </span>
+        </div>
       </div>
 
       {rows.length > 0 ? (
-        <AssetsTable assets={rows} sortKey={sortKey} sortDir={sortDir} onSort={onSort} />
+        <div className="space-y-6">
+          <AssetsTable assets={pagedRows} sortKey={sortKey} sortDir={sortDir} onSort={onSort} />
+          {pageCount > 1 && (
+            <div className="flex flex-col items-center gap-3">
+              <Pagination page={safePage} pageCount={pageCount} onPage={setPage} />
+              <p className="text-xs text-faint">
+                Showing {(safePage - 1) * PAGE_SIZE + 1}–
+                {Math.min(safePage * PAGE_SIZE, rows.length)} of {rows.length}
+              </p>
+            </div>
+          )}
+        </div>
       ) : (
         <div className="rounded-[var(--radius-card)] border border-line bg-panel px-6 py-16 text-center text-muted">
           {query ? `No assets match “${query}”.` : "No market data available."}
