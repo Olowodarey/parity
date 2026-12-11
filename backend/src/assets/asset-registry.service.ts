@@ -4,7 +4,11 @@ import {
   CoinGeckoService,
   type CatalogToken,
 } from '../providers/coingecko.service';
-import { SUPPORTED_ASSETS, type SupportedAsset } from './assets.registry';
+import {
+  SUPPORTED_ASSETS,
+  type AssetType,
+  type SupportedAsset,
+} from './assets.registry';
 
 const CATALOG_TTL_MS = 6 * 60 * 60 * 1000;
 const FALLBACK_TTL_MS = 2 * 60 * 1000; // retry discovery soon after a blip
@@ -66,7 +70,7 @@ export class AssetRegistryService {
     if (this.config.env.COINGECKO_API_KEY) {
       try {
         discovered = await this.coingecko.discoverSolanaTokens(
-          this.config.env.COINGECKO_XSTOCKS_MATCH,
+          this.config.env.COINGECKO_RWA_MATCH,
         );
       } catch (e) {
         this.logger.warn(`Asset discovery failed: ${(e as Error).message}`);
@@ -108,6 +112,7 @@ function mergeWithSeed(discovered: CatalogToken[]): SupportedAsset[] {
     const found = bySymbol.get(key);
     bySymbol.set(key, {
       ...seed,
+      assetType: seed.assetType ?? found?.assetType ?? 'stock',
       coingeckoId: seed.coingeckoId ?? found?.coingeckoId,
     });
   }
@@ -124,13 +129,15 @@ function mergeWithSeed(discovered: CatalogToken[]): SupportedAsset[] {
 function toSupportedAsset(t: CatalogToken): SupportedAsset | null {
   if (!t.mint || !t.symbol) return null;
   const symbol = normalizeSymbol(t.symbol);
+  const name = t.name.replace(/\s*xstocks?$/i, '').trim() || t.name;
   return {
     symbol,
-    name: t.name.replace(/\s*xstocks?$/i, '').trim() || t.name,
+    name,
     underlyingSymbol: symbol.replace(/x$/i, '').toUpperCase(),
     issuer: 'xStocks',
     chain: 'Solana',
     mint: t.mint,
+    assetType: classifyAssetType(name),
     coingeckoId: t.coingeckoId || undefined,
   };
 }
@@ -139,4 +146,18 @@ function toSupportedAsset(t: CatalogToken): SupportedAsset | null {
 function normalizeSymbol(raw: string): string {
   const up = raw.toUpperCase();
   return up.endsWith('X') ? `${up.slice(0, -1)}x` : up;
+}
+
+const COMMODITY_RE =
+  /\bgold\b|\bsilver\b|palladium|platinum|physical|uranium|\boil\b/i;
+const ETF_RE =
+  /\betf\b|ishares|spdr|vanguard|invesco|\bark\b|proshares|select sector|short |leveraged|\d+x |bond|treasury|\btlt\b|direxion/i;
+const INDEX_RE = /s&p|nasdaq|\bdow\b|russell|index|\b500\b/i;
+
+/** Classify a tokenized asset's underlying class from its (xStock-stripped) name. */
+export function classifyAssetType(name: string): AssetType {
+  if (COMMODITY_RE.test(name)) return 'commodity';
+  if (ETF_RE.test(name)) return 'etf';
+  if (INDEX_RE.test(name)) return 'index';
+  return 'stock';
 }

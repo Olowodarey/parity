@@ -15,6 +15,10 @@ export type MarketStatus = z.infer<typeof MarketStatus>;
 export const ReconciliationStatus = z.enum(["consistent", "attention", "unavailable"]);
 export type ReconciliationStatus = z.infer<typeof ReconciliationStatus>;
 
+/** What the token represents: a stock, ETF, commodity, index, or other RWA. */
+export const AssetType = z.enum(["stock", "etf", "commodity", "index", "other"]);
+export type AssetType = z.infer<typeof AssetType>;
+
 /** A tokenized equity and its current market picture. */
 export const AssetSchema = z.object({
   symbol: z.string(), // tokenized ticker, e.g. "AAPLx"
@@ -23,6 +27,7 @@ export const AssetSchema = z.object({
   issuer: z.string(),
   chain: z.string(),
   mint: z.string(), // Solana mint address
+  assetType: AssetType,
   tokenProgram: z.enum(["Token-2022", "SPL Token"]),
   tokenPrice: z.number(), // USD, on-chain market price
   // null when the underlying equity reference couldn't be fetched — the token

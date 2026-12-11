@@ -9,6 +9,9 @@
  * Add assets by extending this list. Mints must be correct for the live Solana
  * and CoinGecko Onchain lookups to resolve.
  */
+/** Underlying real-world-asset class, derived from the token's name. */
+export type AssetType = 'stock' | 'etf' | 'commodity' | 'index' | 'other';
+
 export type SupportedAsset = {
   symbol: string;
   name: string;
@@ -16,6 +19,8 @@ export type SupportedAsset = {
   issuer: string;
   chain: string;
   mint: string;
+  /** what the token represents: a stock, ETF, commodity, index, or other RWA */
+  assetType?: AssetType;
   /**
    * CoinGecko coin id for the standard `/coins/{id}` price endpoint. When set,
    * price/24h change/volume come from there; when absent, they come from the

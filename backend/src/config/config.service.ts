@@ -19,10 +19,13 @@ const EnvSchema = z.object({
     .default('https://pro-api.coingecko.com/api/v3'),
   COINGECKO_API_KEY: z.string().optional(),
   COINGECKO_API_KEY_HEADER: z.string().default('x-cg-pro-api-key'),
-  // Case-insensitive substring used to discover the tokenized-stock universe
-  // from CoinGecko's coin list (matched against id + name). Tunable so the
-  // catalog filter can be corrected against the live data without a code change.
-  COINGECKO_XSTOCKS_MATCH: z.string().default('xstock'),
+  // Comma-separated case-insensitive terms used to discover the tokenized-RWA
+  // universe from CoinGecko's coin list (matched against id + name). Defaults to
+  // the known tokenized-stock/RWA issuers on Solana. Tunable so the catalog
+  // filter can be corrected against live data without a code change.
+  COINGECKO_RWA_MATCH: z
+    .string()
+    .default('xstock,bstock,prestock,openstock,rstock'),
   // The full coin list is multi-MB and can take ~30s; give discovery its own
   // generous timeout independent of the per-request HTTP timeout.
   COINGECKO_CATALOG_TIMEOUT_MS: z.coerce.number().default(60_000),

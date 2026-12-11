@@ -1,4 +1,4 @@
-  import { z } from 'zod';
+import { z } from 'zod';
 
 /**
  * Response/request contract — the single source of truth, mirroring
@@ -24,6 +24,15 @@ export type ReconciliationStatus = z.infer<typeof ReconciliationStatus>;
 export const TokenProgram = z.enum(['Token-2022', 'SPL Token']);
 export type TokenProgram = z.infer<typeof TokenProgram>;
 
+export const AssetType = z.enum([
+  'stock',
+  'etf',
+  'commodity',
+  'index',
+  'other',
+]);
+export type AssetType = z.infer<typeof AssetType>;
+
 export const AssetSchema = z.object({
   symbol: z.string(),
   name: z.string(),
@@ -31,6 +40,7 @@ export const AssetSchema = z.object({
   issuer: z.string(),
   chain: z.string(),
   mint: z.string(),
+  assetType: AssetType,
   tokenProgram: TokenProgram,
   tokenPrice: z.number(),
   // null when the underlying equity reference couldn't be fetched (the token
