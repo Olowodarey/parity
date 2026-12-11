@@ -12,6 +12,7 @@ interface PhantomProvider {
   publicKey?: { toString(): string } | null;
   connect(opts?: { onlyIfTrusted?: boolean }): Promise<{ publicKey: { toString(): string } }>;
   disconnect(): Promise<void>;
+  signAndSendTransaction(transaction: unknown): Promise<{ signature: string }>;
   on(event: string, handler: () => void): void;
   removeListener?(event: string, handler: () => void): void;
 }
@@ -80,5 +81,13 @@ export function useWallet() {
     setAddress(null);
   }, []);
 
-  return { address, installed, connecting, connect, disconnect };
+  /** Sign + send a transaction object through the wallet; returns the signature. */
+  const signAndSend = useCallback(async (transaction: unknown): Promise<string> => {
+    const p = getProvider();
+    if (!p) throw new Error("No Solana wallet connected");
+    const { signature } = await p.signAndSendTransaction(transaction);
+    return signature;
+  }, []);
+
+  return { address, installed, connecting, connect, disconnect, signAndSend };
 }

@@ -57,4 +57,65 @@ export class JupiterService {
       };
     });
   }
+
+  /**
+   * Build a non-custodial buy: quote USDC -> `outputMint`, then ask Jupiter to
+   * assemble an unsigned swap transaction for `userPublicKey`. The caller's
+   * wallet signs and sends it — Parity never signs or holds funds. Not cached:
+   * the transaction is wallet- and blockhash-specific and short-lived.
+   */
+  async buildSwap(
+    outputMint: string,
+    usdcAmount: number,
+    userPublicKey: string,
+    slippageBps = 50,
+  ): Promise<{
+    swapTransaction: string;
+    outAmount: string;
+    priceImpactPct: number;
+  }> {
+    const amount = Math.max(1, Math.round(usdcAmount * 10 ** USDC_DECIMALS));
+    const params = new URLSearchParams({
+      inputMint: USDC_MINT,
+      outputMint,
+      amount: String(amount),
+      slippageBps: String(slippageBps),
+    });
+    const quote = await fetchJson<Record<string, unknown>>(
+      `${this.config.env.JUPITER_BASE_URL}/quote?${params.toString()}`,
+      { headers: { accept: 'application/json' } },
+      this.config.env.HTTP_TIMEOUT_MS,
+    );
+    if (!quote.outAmount || Number(quote.outAmount) <= 0) {
+      throw new Error(`Jupiter returned no route for ${outputMint}`);
+    }
+
+    const swap = await fetchJson<{ swapTransaction?: string }>(
+      `${this.config.env.JUPITER_BASE_URL}/swap`,
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json',
+        },
+        body: JSON.stringify({
+          quoteResponse: quote,
+          userPublicKey,
+          wrapAndUnwrapSol: true,
+          dynamicComputeUnitLimit: true,
+        }),
+      },
+      this.config.env.HTTP_TIMEOUT_MS,
+      0,
+    );
+    if (!swap.swapTransaction) {
+      throw new Error('Jupiter did not return a swap transaction');
+    }
+    const rawOut = quote.outAmount;
+    return {
+      swapTransaction: swap.swapTransaction,
+      outAmount: typeof rawOut === 'number' ? String(rawOut) : (rawOut as string),
+      priceImpactPct: Number(quote.priceImpactPct ?? 0),
+    };
+  }
 }
