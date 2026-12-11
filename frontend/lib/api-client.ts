@@ -53,7 +53,19 @@ import { z } from "zod";
  *   GET /solana/asset/:mint      -> SolanaAsset
  */
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
+/**
+ * Normalize the configured API base: trim, drop trailing slashes, and prepend
+ * https:// when the protocol is missing — otherwise the browser treats the
+ * value as a relative path and requests hit the frontend's own origin (404).
+ */
+function normalizeApiBase(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  let url = raw.trim().replace(/\/+$/, "");
+  if (url && !/^https?:\/\//i.test(url)) url = `https://${url}`;
+  return url || undefined;
+}
+
+const API_BASE = normalizeApiBase(process.env.NEXT_PUBLIC_API_URL);
 
 function demo<T>(data: T, error?: string): DataEnvelope<T> {
   return { data, isDemo: true, asOf: DATA_AS_OF, error };
