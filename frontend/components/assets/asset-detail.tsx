@@ -8,6 +8,7 @@ import { Badge, DemoBadge, StatusDot } from "@/components/shared/badge";
 import { Tooltip } from "@/components/shared/tooltip";
 import { AnimatedNumber } from "@/components/shared/animated-number";
 import { AreaChart } from "@/components/charts/area-chart";
+import { BuyButton } from "@/components/swap/buy-button";
 import {
   fetchAsset,
   fetchCorporateAction,
@@ -350,6 +351,18 @@ export function AssetDetail({ symbol }: { symbol: string }) {
                 ? "Estimated from a live Jupiter route quote — not a guaranteed execution."
                 : "A model estimate for illustration — not a guaranteed execution quote."}
             </p>
+          </Card>
+
+          {/* Buy at the simulated size — non-custodial via Jupiter */}
+          <Card className="p-6">
+            <h2 className="text-sm font-medium text-muted">Buy {asset.symbol}</h2>
+            <p className="mt-1 text-xs text-faint">
+              Execute at {formatUsd(notional)} on the deepest Solana route. Your wallet signs —
+              Parity never holds your funds.
+            </p>
+            <div className="mt-4">
+              <BuyButton symbol={asset.symbol} amountUsd={notional} />
+            </div>
           </Card>
         </div>
 
