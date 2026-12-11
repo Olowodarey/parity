@@ -70,27 +70,44 @@ export function AssetDetail({ symbol }: { symbol: string }) {
   const [isLive, setIsLive] = useState(false);
   const [notional, setNotional] = useState(2500);
   const [quote, setQuote] = useState<CostEstimate | null>(null);
+  const [loading, setLoading] = useState(!known);
+  const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
-    if (!known) return;
     let cancelled = false;
-    Promise.all([
-      fetchAsset(symbol),
-      fetchCorporateAction(symbol),
-      fetchSolanaAsset(known.mint),
-      fetchExplanation(symbol),
-      fetchHistorical(symbol),
-    ]).then(([a, c, s, e, h]) => {
+    void (async () => {
+      setLoading(true);
+      setNotFound(false);
+      // Fetch the asset by symbol — the backend knows the full discovered
+      // universe, not just the bundled demo set.
+      const a = await fetchAsset(symbol);
       if (cancelled) return;
-      if (a.data) {
-        setAsset(a.data);
-        setIsLive(!a.isDemo);
+      const matched =
+        !!a.data && a.data.symbol.toLowerCase() === symbol.toLowerCase();
+      // Unknown symbol: a live miss returns a demo asset whose symbol won't
+      // match, and it isn't in the seed either -> genuinely not supported.
+      if (!matched && !known) {
+        setNotFound(true);
+        setLoading(false);
+        return;
       }
+      const resolved = matched ? a.data : (known ?? a.data);
+      if (resolved) setAsset(resolved);
+      setIsLive(!a.isDemo && matched);
+      const mint = resolved?.mint ?? known?.mint;
+      const [c, s, e, h] = await Promise.all([
+        fetchCorporateAction(symbol),
+        mint ? fetchSolanaAsset(mint) : Promise.resolve({ data: null }),
+        fetchExplanation(symbol),
+        fetchHistorical(symbol),
+      ]);
+      if (cancelled) return;
       setCorp(c.data);
       setSolana(s.data);
       setExplanation(e.data);
       setHistorical(h.data);
-    });
+      setLoading(false);
+    })();
     return () => {
       cancelled = true;
     };
@@ -113,7 +130,7 @@ export function AssetDetail({ symbol }: { symbol: string }) {
     };
   }, [asset, notional]);
 
-  if (!known || !asset) {
+  if (notFound) {
     return (
       <div className="py-20 text-center">
         <p className="text-lg text-ink">“{symbol}” isn’t a supported asset.</p>
@@ -121,6 +138,14 @@ export function AssetDetail({ symbol }: { symbol: string }) {
           <ArrowLeft className="size-4" aria-hidden />
           Back to markets
         </Link>
+      </div>
+    );
+  }
+
+  if (!asset) {
+    return (
+      <div className="py-20 text-center text-muted">
+        {loading ? `Loading ${symbol}…` : `“${symbol}” isn’t available right now.`}
       </div>
     );
   }
