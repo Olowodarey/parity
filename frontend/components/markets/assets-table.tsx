@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ChevronDown, ChevronRight, ChevronUp } from "lucide-react";
 import { Sparkline } from "@/components/charts/sparkline";
 import { StatusDot } from "@/components/shared/badge";
 import { formatCompactUsd, formatSignedPct, formatUsd, MARKET_STATUS_LABEL } from "@/lib/format";
@@ -56,6 +59,7 @@ export function AssetsTable({
   sortDir: SortDir;
   onSort: (key: SortKey) => void;
 }) {
+  const router = useRouter();
   return (
     <div className="overflow-x-auto rounded-[var(--radius-card)] border border-line">
       <table className="w-full min-w-[640px] border-collapse text-sm">
@@ -101,9 +105,22 @@ export function AssetsTable({
         </thead>
         <tbody>
           {assets.map((a) => (
-            <tr key={a.symbol} className="border-b border-line/70 transition-colors last:border-0 hover:bg-card">
+            <tr
+              key={a.symbol}
+              onClick={(e) => {
+                // ignore clicks that were really text selection or on the link itself
+                if (window.getSelection()?.toString()) return;
+                if ((e.target as HTMLElement).closest("a")) return;
+                router.push(`/assets/${a.symbol}`);
+              }}
+              className="group cursor-pointer border-b border-line/70 transition-colors last:border-0 hover:bg-card"
+            >
               <th scope="row" className="px-4 py-3 text-left font-normal">
-                <Link href={`/assets/${a.symbol}`} className="group flex items-center gap-2">
+                <Link
+                  href={`/assets/${a.symbol}`}
+                  className="flex items-center gap-2"
+                  aria-label={`${a.name} (${a.symbol}) details`}
+                >
                   <span className="font-mono font-medium text-ink transition-colors group-hover:text-accent">
                     {a.symbol}
                   </span>
@@ -132,8 +149,12 @@ export function AssetsTable({
                 </div>
               </td>
               <td className="px-4 py-3">
-                <div className="flex justify-end">
+                <div className="flex items-center justify-end gap-2">
                   <StatusDot tone={statusTone(a.marketStatus)} label={MARKET_STATUS_LABEL[a.marketStatus] ?? a.marketStatus} />
+                  <ChevronRight
+                    className="size-4 -translate-x-1 text-faint opacity-0 transition group-hover:translate-x-0 group-hover:opacity-100"
+                    aria-hidden
+                  />
                 </div>
               </td>
             </tr>
