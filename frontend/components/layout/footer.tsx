@@ -16,7 +16,7 @@ const COLUMNS: { heading: string; links: { label: string; href: string }[] }[] =
     links: [
       { label: "How Parity works", href: "#how-it-works" },
       { label: "Methodology", href: "#methodology" },
-      { label: "Learn the basics", href: "#learn" },
+      { label: "Learn the basics", href: "/learn" },
       { label: "Data sources", href: "#data-sources" },
     ],
   },
