@@ -32,7 +32,7 @@ Built for the **CoinGecko × Superteam "Long Tail" — Trading & Financial Marke
 The complete loop a trader needs — **find → size → execute → manage** — for tokenized RWA on Solana:
 
 ### 1. Discover the whole universe — `/markets`
-Discovers **800+ tokenized assets** live from CoinGecko (no hand-maintained list) and classifies each as a **stock, ETF, commodity, or index**. Category tabs, "Top 100 / 250 / All" scope, sort presets (most liquid, top gainers/losers, most active), a tradeable-liquidity filter, search, and pagination. Every row is clickable.
+Discovers **800+ tokenized assets** live from CoinGecko (no hand-maintained list) and classifies each as a **stock, ETF, commodity, or index**. Each row shows the asset's **company logo** and its **cross-chain parity** — how far the Solana price sits from the same token on the deepest other chain. Category tabs, "Top 100 / 250 / All" scope, sort presets (most liquid, top gainers/losers, most active), a tradeable-liquidity filter, search, and pagination. Every row is clickable.
 
 ### 2. True cost at your size — `/true-cost`
 A displayed price is not the price you get. Enter an amount and Parity shows the **effective cost** — headline premium vs. **price impact + fees** from the token's live Solana pool depth (and a live Jupiter route quote where available). The gap between the headline and the effective premium *is* the product.
@@ -63,6 +63,7 @@ CoinGecko is the data engine — Parity does not function without it. Every numb
 | Discover the 800+ asset universe + per-chain addresses | `GET /coins/list?include_platform=true` |
 | Aggregate price, 24h change / volume | `GET /coins/{id}` (`market_data`) |
 | Per-chain token addresses (cross-chain) | `GET /coins/{id}` (`platforms`) |
+| Asset logos | `GET /coins/{id}` (`image`) |
 | Live DEX price, pool liquidity, 24h volume & trades — **across Solana, Ethereum, BNB, Arbitrum, TON…** | `GET /onchain/networks/{network}/tokens/{address}/pools` |
 | On-chain token price / reserves | `GET /onchain/networks/solana/tokens/{mint}` |
 | Price history + sparkline | `GET /onchain/networks/solana/pools/{pool}/ohlcv/day` |
@@ -148,7 +149,7 @@ Frontend (`frontend/.env.local`): `NEXT_PUBLIC_API_URL=https://<backend-url>` �
 ## Data integrity and limitations
 
 - **No invented data.** Prices, liquidity and token data come from CoinGecko; an asset with no real Solana pool is skipped, never faked. A failed live fetch falls back to labelled sample data.
-- **Premium vs. the underlying stock is optional.** CoinGecko prices the *tokenized* asset, not the NASDAQ share, so the "premium vs real stock" column is shown only when an equity feed (`REFERENCE_PRICE_URL`) is configured; otherwise it reads "—". Parity's native signal is the **effective cost** and **cross-chain dislocation**, which need no equity feed.
+- **Premium vs. the underlying stock is optional.** CoinGecko prices the *tokenized* asset, not the NASDAQ share, so a premium-vs-real-stock figure only appears (on the detail/compare views) when an equity feed (`REFERENCE_PRICE_URL`) is configured. Parity's native signal — shown everywhere, 24/7, from CoinGecko alone — is the **cross-chain parity** and **effective cost**, which need no equity feed.
 - **Estimates are labelled.** Effective cost is a transparent price-impact model (or a live Jupiter quote), not a guaranteed execution.
 - **Arbitrage is a monitor, not advice.** Capturing a cross-chain gap requires bridging, fees, slippage and time.
 
