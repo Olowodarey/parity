@@ -1,6 +1,7 @@
 /* Hallmark · v2.0.0 · by request (brand spec supplied) · genre modern-minimal · job: explore markets
  * Critique: dark data-terminal for fintech; the real risk is density and neon — held to one idea per
- * screen, charts carry meaning not decoration, gradients reserved for hero lighting, no card-in-card.
+ * screen, charts carry meaning not decoration, no decorative glow, no card-in-card; Space Grotesk
+ * display over a Geist body, Geist Mono for figures.
  * Signature: the hero market-intelligence preview + live effective-cost simulator.
  * waive 26b: :active lives in Tailwind button utilities (active:translate-y-px), not this file.
  */
@@ -45,7 +46,8 @@
   --shadow-float: 0 40px 120px -40px rgb(0 0 0 / 0.9);
 
   /* Type */
-  --font-display: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk Variable", var(--font-geist-sans), ui-sans-serif,
+    system-ui, sans-serif;
   --font-body: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-num: var(--font-geist-mono), ui-monospace, monospace;
 }
@@ -92,6 +94,16 @@ html {
   /* theme the scrollbar from the palette */
   scrollbar-color: var(--c-line-strong) transparent;
   scrollbar-width: thin;
+}
+
+/* Headings take the display face; a font utility (e.g. font-mono on a ticker)
+   still wins, since utilities sit in a later cascade layer than base. */
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
 }
 
 body {
