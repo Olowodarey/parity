@@ -114,7 +114,7 @@ export function AssetsTable({
                 if ((e.target as HTMLElement).closest("a")) return;
                 router.push(`/assets/${a.symbol}`);
               }}
-              className="group cursor-pointer border-b border-line/70 transition-colors last:border-0 hover:bg-card"
+              className="group cursor-pointer border-b border-line transition-colors last:border-0 hover:bg-card"
             >
               <th scope="row" className="px-4 py-3 text-left font-normal">
                 <Link
