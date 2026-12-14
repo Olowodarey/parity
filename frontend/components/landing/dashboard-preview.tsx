@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { motion, useReducedMotion, type Variants } from "motion/react";
 import { Sparkline } from "@/components/charts/sparkline";
 import { AreaChart } from "@/components/charts/area-chart";
+import { AssetAvatar } from "@/components/markets/asset-avatar";
 import { DemoBadge, StatusDot } from "@/components/shared/badge";
 import { fetchAssets } from "@/lib/api-client";
 import { DATA_AS_OF, DEMO_ASSETS } from "@/lib/mock-data";
@@ -31,26 +32,26 @@ function premiumTextClass(pct: number | null) {
 }
 
 function Row({ asset }: { asset: Asset }) {
-  const tone = premiumTone(asset.premiumPct);
+  const tone = premiumTone(asset.change24hPct);
   return (
     <motion.div
       variants={item}
       className="grid grid-cols-[1fr_auto] items-center gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-card-raised sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
     >
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <AssetAvatar src={asset.logoUrl} symbol={asset.symbol} size={24} />
         <span className="font-mono text-sm font-medium text-ink">{asset.symbol}</span>
         <span className="truncate text-xs text-faint">{asset.underlyingSymbol}</span>
       </div>
       <div className="hidden text-right sm:block">
         <div className="nums text-sm text-ink">{formatUsd(asset.tokenPrice)}</div>
-        <div className="nums text-xs text-faint">ref {formatUsd(asset.referencePrice)}</div>
       </div>
       <div className="hidden items-center justify-end gap-2 sm:flex">
         <Sparkline values={asset.spark} tone={tone} width={56} height={22} animate={false} />
         <span className="nums text-xs text-faint">{formatCompactUsd(asset.liquidityUsd)}</span>
       </div>
-      <div className={cn("nums text-right text-sm font-medium tabular-nums", premiumTextClass(asset.premiumPct))}>
-        {formatSignedPct(asset.premiumPct)}
+      <div className={cn("nums text-right text-sm font-medium tabular-nums", premiumTextClass(asset.crossChainGapPct))}>
+        {asset.crossChainGapPct == null ? "—" : formatSignedPct(asset.crossChainGapPct)}
       </div>
     </motion.div>
   );
@@ -83,8 +84,7 @@ export function DashboardPreview() {
 
   const featured = assets.find((a) => a.symbol === "TSLAx") ?? assets[0];
   const rows = assets.slice(0, 5);
-  const tone = premiumTone(featured.premiumPct);
-  const isDiscount = (featured.premiumPct ?? 0) < 0;
+  const tone = premiumTone(featured.change24hPct);
 
   return (
     <motion.div
@@ -114,21 +114,22 @@ export function DashboardPreview() {
           <div className="flex items-start justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
+                <AssetAvatar src={featured.logoUrl} symbol={featured.symbol} size={28} />
                 <span className="font-mono text-base font-semibold text-ink">{featured.symbol}</span>
                 <span className="text-xs text-faint">{featured.name}</span>
               </div>
-              <div className="nums mt-1 text-2xl font-semibold tracking-tight text-ink">
+              <div className="nums mt-2 text-2xl font-semibold tracking-tight text-ink">
                 {formatUsd(featured.tokenPrice)}
               </div>
-              <div className="nums mt-0.5 text-xs text-faint">
-                reference {formatUsd(featured.referencePrice)}
-              </div>
+              <div className="nums mt-0.5 text-xs text-faint">on Solana · {formatCompactUsd(featured.liquidityUsd)} liquidity</div>
             </div>
             <div className="text-right">
-              <div className={cn("nums text-sm font-medium", premiumTextClass(featured.premiumPct))}>
-                {formatSignedPct(featured.premiumPct)}
+              <div className={cn("nums text-sm font-medium", premiumTextClass(featured.crossChainGapPct))}>
+                {featured.crossChainGapPct == null ? "—" : formatSignedPct(featured.crossChainGapPct)}
               </div>
-              <div className="text-[0.7rem] text-faint">headline {isDiscount ? "discount" : "premium"}</div>
+              <div className="text-[0.7rem] text-faint">
+                {featured.crossChainVenue ? `vs ${featured.crossChainVenue}` : "cross-chain"}
+              </div>
             </div>
           </div>
           <div className="mt-3">
@@ -147,10 +148,10 @@ export function DashboardPreview() {
           variants={item}
           className="mt-4 hidden grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_auto] gap-3 px-3 text-xs text-faint sm:grid"
         >
-          <span>Token</span>
-          <span className="text-right">Token / reference</span>
+          <span>Asset</span>
+          <span className="text-right">Price</span>
           <span className="text-right">Trend · liquidity</span>
-          <span className="text-right">Premium</span>
+          <span className="text-right">Parity</span>
         </motion.div>
 
         {/* Rows */}
@@ -161,8 +162,8 @@ export function DashboardPreview() {
         </div>
 
         <motion.p variants={item} className="mt-3 px-3 text-[0.7rem] leading-relaxed text-faint">
-          Token price vs normalized reference price.{" "}
-          {isLive ? "Live data." : `Sample data — updated ${DATA_AS_OF}.`}
+          Parity = the token&rsquo;s price gap vs the same asset on other chains.{" "}
+          {isLive ? "Live from CoinGecko." : `Sample data — updated ${DATA_AS_OF}.`}
         </motion.p>
       </div>
     </motion.div>

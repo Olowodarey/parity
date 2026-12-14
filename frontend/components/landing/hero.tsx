@@ -40,34 +40,40 @@ export function Hero() {
             {...childAnim}
             className="mb-5 inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1.5 text-xs text-muted"
           >
-            Tokenized equity intelligence
+            Tokenized real-world assets · Solana
           </motion.p>
 
           <motion.h1
             {...childAnim}
             className="text-balance text-4xl font-semibold leading-[1.05] tracking-tight text-ink sm:text-5xl"
           >
-            Tokenized equities deserve more than a price.
+            Trade the long tail of tokenized assets — at their true price.
           </motion.h1>
 
           <motion.p
             {...childAnim}
             className="mt-5 max-w-md text-pretty text-lg leading-relaxed text-muted"
           >
-            Understand premiums, estimate real costs, and inspect the evidence behind every number.
+            800+ tokenized stocks, ETFs and commodities on Solana. See the real cost to
+            trade at your size, where each one is cheapest across chains, and buy in one
+            click — non-custodial.
           </motion.p>
 
           <motion.div {...childAnim} className="mt-8 flex flex-wrap items-center gap-3">
             <ButtonLink href="/markets" variant="primary" size="lg">
               Explore markets
             </ButtonLink>
-            <ButtonLink href="#how-it-works" variant="secondary" size="lg">
-              How Parity works
+            <ButtonLink href="/arbitrage" variant="secondary" size="lg">
+              See live mispricings
             </ButtonLink>
           </motion.div>
 
-          <motion.p {...childAnim} className="mt-6 text-sm text-faint">
-            Built on CoinGecko market data and Solana.
+          <motion.p
+            {...childAnim}
+            className="mt-6 inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1.5 text-xs text-muted"
+          >
+            <span className="size-1.5 rounded-full bg-accent" aria-hidden />
+            Powered by the CoinGecko API
           </motion.p>
         </motion.div>
 
