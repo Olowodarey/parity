@@ -5,7 +5,7 @@ import { CompareView } from "@/components/markets/compare-view";
 export const metadata: Metadata = {
   title: "Compare",
   description:
-    "Compare tokenized equities side by side — price vs reference, premium, liquidity and estimated cost at a chosen transaction size.",
+    "Compare tokenized assets side by side — price, cross-chain parity, liquidity and estimated cost to trade at a chosen size. All from CoinGecko.",
 };
 
 export default function ComparePage() {

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Badge, StatusDot } from "@/components/shared/badge";
+import { AssetAvatar } from "@/components/markets/asset-avatar";
 import { fetchAssets } from "@/lib/api-client";
 import { DEMO_ASSETS, computeEffectiveCost } from "@/lib/mock-data";
 import {
@@ -28,11 +29,21 @@ type MetricRow = {
 
 const ROWS: MetricRow[] = [
   { label: "Market price", render: (a) => <span className="nums text-ink">{formatUsd(a.tokenPrice)}</span> },
-  { label: "Reference price", render: (a) => <span className="nums text-muted">{formatUsd(a.referencePrice)}</span> },
   {
-    label: "Premium / discount",
-    render: (a) => <span className={cn("nums font-medium", signClass(a.premiumPct))}>{formatSignedPct(a.premiumPct)}</span>,
+    label: "Cross-chain parity",
+    render: (a) =>
+      a.crossChainGapPct == null ? (
+        <span className="text-faint">—</span>
+      ) : (
+        <span className={cn("nums font-medium", signClass(a.crossChainGapPct))}>
+          {formatSignedPct(a.crossChainGapPct)}
+          {a.crossChainVenue ? (
+            <span className="ml-1 text-xs font-normal text-faint">vs {a.crossChainVenue}</span>
+          ) : null}
+        </span>
+      ),
   },
+  { label: "Type", render: (a) => <span className="text-muted capitalize">{a.assetType}</span> },
   {
     label: "24h change",
     render: (a) => <span className={cn("nums", signClass(a.change24hPct))}>{formatSignedPct(a.change24hPct)}</span>,
@@ -40,10 +51,11 @@ const ROWS: MetricRow[] = [
   { label: "Liquidity", render: (a) => <span className="nums text-muted">{formatCompactUsd(a.liquidityUsd)}</span> },
   { label: "24h volume", render: (a) => <span className="nums text-muted">{formatCompactUsd(a.volume24hUsd)}</span> },
   {
-    label: "Effective premium (model)",
+    label: "Effective cost (model)",
     render: (a, { size }) => {
-      const ep = computeEffectiveCost(a, size).effectivePremiumPct;
-      return <span className={cn("nums", signClass(ep))}>{formatSignedPct(ep)}</span>;
+      const est = computeEffectiveCost(a, size);
+      const cost = est.priceImpactPct + est.feesPct;
+      return <span className="nums text-ink">{cost.toFixed(2)}%</span>;
     },
   },
   {
@@ -99,8 +111,8 @@ export function CompareView() {
       <div>
         <h1 className="text-3xl font-semibold tracking-tight text-ink">Compare</h1>
         <p className="mt-2 max-w-2xl text-pretty text-muted">
-          Put tokenized equities side by side — price against reference, premium, liquidity and the
-          estimated cost at a chosen size.
+          Put tokenized assets side by side — price, cross-chain parity, liquidity and the estimated
+          cost to trade at a chosen size. All from CoinGecko.
         </p>
         <p className="mt-3 max-w-2xl text-pretty text-sm text-faint">
           Each supported company currently has one tokenized representation (xStocks). As more
@@ -160,13 +172,16 @@ export function CompareView() {
                 <th scope="col" className="px-4 py-3 text-left font-medium text-faint">Metric</th>
                 {columns.map((a) => (
                   <th key={a.symbol} scope="col" className="px-4 py-3 text-left">
-                    <Link href={`/assets/${a.symbol}`} className="group inline-flex flex-col">
-                      <span className="font-mono font-semibold text-ink transition-colors group-hover:text-accent">
-                        {a.symbol}
+                    <Link href={`/assets/${a.symbol}`} className="group flex items-center gap-2">
+                      <AssetAvatar src={a.logoUrl} symbol={a.symbol} size={24} />
+                      <span className="flex flex-col">
+                        <span className="font-mono font-semibold text-ink transition-colors group-hover:text-accent">
+                          {a.symbol}
+                        </span>
+                        <span className="text-xs font-normal text-faint">{a.name}</span>
                       </span>
-                      <span className="text-xs font-normal text-faint">{a.name}</span>
                     </Link>
-                    <div className="mt-1">
+                    <div className="mt-1.5">
                       <Badge tone="neutral">{a.issuer}</Badge>
                     </div>
                   </th>
@@ -175,7 +190,7 @@ export function CompareView() {
             </thead>
             <tbody>
               {ROWS.map((row) => (
-                <tr key={row.label} className="border-b border-line/70 last:border-0">
+                <tr key={row.label} className="border-b border-line last:border-0">
                   <th scope="row" className="px-4 py-3 text-left font-normal text-muted">
                     {row.label}
                   </th>
@@ -192,7 +207,7 @@ export function CompareView() {
       )}
 
       <p className="flex items-center gap-2 text-xs text-faint">
-        <StatusDot tone="warn" label="Effective premium is a model estimate" />
+        <StatusDot tone="warn" label="Effective cost is a model estimate" />
         — open an asset for the live Jupiter-quoted cost.
       </p>
     </div>
