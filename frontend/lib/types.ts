@@ -28,6 +28,7 @@ export const AssetSchema = z.object({
   chain: z.string(),
   mint: z.string(), // Solana mint address
   assetType: AssetType,
+  logoUrl: z.string().nullable().default(null), // CoinGecko-hosted asset logo
   tokenProgram: z.enum(["Token-2022", "SPL Token"]),
   tokenPrice: z.number(), // USD, on-chain market price
   // null when the underlying equity reference couldn't be fetched — the token

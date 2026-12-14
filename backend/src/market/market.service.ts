@@ -183,6 +183,7 @@ export class MarketService {
       chain: reg.chain,
       mint: reg.mint,
       assetType: reg.assetType ?? 'stock',
+      logoUrl: market.imageUrl,
       tokenProgram: sol?.program ?? 'Token-2022',
       tokenPrice: market.tokenPriceUsd,
       referencePrice:

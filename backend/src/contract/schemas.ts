@@ -41,6 +41,9 @@ export const AssetSchema = z.object({
   chain: z.string(),
   mint: z.string(),
   assetType: AssetType,
+  // CoinGecko-hosted logo for the asset; null when none. Default so older
+  // cached rows (without the key) still parse.
+  logoUrl: z.string().nullable().default(null),
   tokenProgram: TokenProgram,
   tokenPrice: z.number(),
   // null when the underlying equity reference couldn't be fetched (the token

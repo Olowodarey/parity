@@ -8,6 +8,7 @@ import { Badge, DemoBadge, StatusDot } from "@/components/shared/badge";
 import { Tooltip } from "@/components/shared/tooltip";
 import { AnimatedNumber } from "@/components/shared/animated-number";
 import { AreaChart } from "@/components/charts/area-chart";
+import { AssetAvatar } from "@/components/markets/asset-avatar";
 import { BuyButton } from "@/components/swap/buy-button";
 import {
   fetchAsset,
@@ -166,6 +167,7 @@ export function AssetDetail({ symbol }: { symbol: string }) {
       <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <div className="flex items-center gap-3">
+            <AssetAvatar src={asset.logoUrl} symbol={asset.symbol} size={40} />
             <h1 className="font-mono text-3xl font-semibold tracking-tight text-ink">{asset.symbol}</h1>
             {isLive ? <StatusDot tone="pos" pulse label="Live" /> : <DemoBadge />}
           </div>
