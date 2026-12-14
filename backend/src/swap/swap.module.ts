@@ -7,5 +7,6 @@ import { SwapController } from './swap.controller';
   imports: [ProvidersModule],
   controllers: [SwapController],
   providers: [SwapService],
+  exports: [SwapService],
 })
 export class SwapModule {}

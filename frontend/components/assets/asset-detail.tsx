@@ -10,6 +10,7 @@ import { AnimatedNumber } from "@/components/shared/animated-number";
 import { AreaChart } from "@/components/charts/area-chart";
 import { AssetAvatar } from "@/components/markets/asset-avatar";
 import { BuyButton } from "@/components/swap/buy-button";
+import { BlinkLink } from "@/components/swap/blink-link";
 import {
   fetchAsset,
   fetchCorporateAction,
@@ -365,6 +366,9 @@ export function AssetDetail({ symbol }: { symbol: string }) {
             </p>
             <div className="mt-4">
               <BuyButton symbol={asset.symbol} amountUsd={notional} />
+            </div>
+            <div className="mt-3">
+              <BlinkLink symbol={asset.symbol} />
             </div>
           </Card>
         </div>

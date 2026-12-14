@@ -31,9 +31,15 @@ export function BuyButton({ symbol, amountUsd }: { symbol: string; amountUsd: nu
 
   if (!address) {
     return (
-      <Button size="lg" onClick={() => void connect()} disabled={connecting}>
-        {connecting ? "Connecting…" : `Connect wallet to buy ${symbol}`}
-      </Button>
+      <div>
+        <Button size="lg" onClick={() => void connect()} disabled={connecting}>
+          {connecting ? "Connecting…" : `Connect wallet to buy ${symbol}`}
+        </Button>
+        <p className="mt-2 text-xs text-faint">
+          You&rsquo;ll need a Solana wallet (like Phantom) with USDC. Non-custodial —
+          your wallet signs, Parity never holds funds.
+        </p>
+      </div>
     );
   }
 
