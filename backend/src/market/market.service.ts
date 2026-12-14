@@ -202,11 +202,12 @@ export class MarketService {
 
   /**
    * Cross-chain parity (all CoinGecko): compares the Solana price against the
-   * same token's price on every other chain it trades on, and reports the
-   * largest credible gap. A credible alt venue must have enough liquidity to
-   * trade and a plausible price (within 0.5x–2x of Solana) — this excludes the
-   * near-empty off-chain pools whose prices are broken. null = Solana-only or
-   * no credible alternative. Best-effort: never fails the asset build.
+   * same token's price on other chains and reports the gap to the **deepest**
+   * credible alternative — not the widest, which would surface the broken thin
+   * pools. A credible alt must have enough liquidity to trade and a plausible
+   * price (within 0.7x–1.4x of Solana); gaps beyond MAX_PARITY_GAP_PCT are
+   * treated as bad pool data and dropped. null = Solana-only or no credible
+   * alternative. Best-effort: never fails the asset build.
    */
   private async crossChainParity(
     symbol: string,
@@ -220,25 +221,25 @@ export class MarketService {
         (v) =>
           v.network !== 'solana' &&
           v.sufficientLiquidity &&
-          v.price >= solana.price * 0.5 &&
-          v.price <= solana.price * 2,
+          v.price >= solana.price * 0.7 &&
+          v.price <= solana.price * 1.4,
       );
       if (alts.length === 0) return none;
-      // The alt chain with the widest gap from Solana.
+      // The deepest-liquidity alternative is the most trustworthy comparison.
       const best = alts.reduce((a, b) =>
-        Math.abs(b.price - solana.price) > Math.abs(a.price - solana.price)
-          ? b
-          : a,
+        b.liquidityUsd > a.liquidityUsd ? b : a,
       );
-      return {
-        gapPct: round2(((best.price - solana.price) / solana.price) * 100),
-        venue: best.networkLabel,
-      };
+      const gapPct = round2(((best.price - solana.price) / solana.price) * 100);
+      if (Math.abs(gapPct) > MAX_PARITY_GAP_PCT) return none;
+      return { gapPct, venue: best.networkLabel };
     } catch {
       return none;
     }
   }
 }
+
+// A credible cross-chain parity gap; beyond this is thin-pool noise, not a signal.
+const MAX_PARITY_GAP_PCT = 30;
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
