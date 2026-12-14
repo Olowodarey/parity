@@ -10,6 +10,7 @@ import { AnimatedNumber } from "@/components/shared/animated-number";
 import { AreaChart } from "@/components/charts/area-chart";
 import { AssetAvatar } from "@/components/markets/asset-avatar";
 import { BuyButton } from "@/components/swap/buy-button";
+import { BlinkLink } from "@/components/swap/blink-link";
 import {
   fetchAsset,
   fetchCorporateAction,
@@ -356,8 +357,9 @@ export function AssetDetail({ symbol }: { symbol: string }) {
             </p>
           </Card>
 
-          {/* Buy at the simulated size — non-custodial via Jupiter */}
-          <Card className="p-6">
+          {/* Buy at the simulated size — a bare section, not a card: BuyButton
+              renders its own card in review/done, so nesting would double up. */}
+          <div className="border-t border-line pt-6">
             <h2 className="text-sm font-medium text-muted">Buy {asset.symbol}</h2>
             <p className="mt-1 text-xs text-faint">
               Execute at {formatUsd(notional)} on the deepest Solana route. Your wallet signs —
@@ -366,7 +368,10 @@ export function AssetDetail({ symbol }: { symbol: string }) {
             <div className="mt-4">
               <BuyButton symbol={asset.symbol} amountUsd={notional} />
             </div>
-          </Card>
+            <div className="mt-3">
+              <BlinkLink symbol={asset.symbol} />
+            </div>
+          </div>
         </div>
 
         {/* Side column */}

@@ -47,6 +47,9 @@ const EnvSchema = z.object({
   // Jupiter swap quote API (free lite tier, no key).
   JUPITER_BASE_URL: z.string().default('https://lite-api.jup.ag/swap/v1'),
 
+  // Public frontend URL — used as the fallback icon for Solana Blinks/Actions.
+  APP_URL: z.string().default('https://parityhome.vercel.app'),
+
   // Optional underlying equity reference price (best-effort; see ReferenceService).
   // A URL template returning { price, asOf?, marketStatus? }; may contain
   // {symbol}, e.g. https://example.com/ref/{symbol}. Parity is CoinGecko-native,

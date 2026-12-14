@@ -91,7 +91,7 @@ export function DashboardPreview() {
       variants={reduce ? undefined : container}
       initial={reduce ? false : "hidden"}
       animate={reduce ? undefined : "show"}
-      className="relative overflow-hidden rounded-[var(--radius-panel)] border border-line-strong bg-panel shadow-[0_40px_120px_-40px_rgba(0,0,0,0.9)]"
+      className="relative overflow-hidden rounded-[var(--radius-panel)] border border-line-strong bg-panel shadow-[var(--shadow-float)]"
     >
       <div className="grid-faint absolute inset-0 opacity-40" aria-hidden />
       <div className="relative p-4 sm:p-5">
@@ -121,7 +121,7 @@ export function DashboardPreview() {
               <div className="nums mt-2 text-2xl font-semibold tracking-tight text-ink">
                 {formatUsd(featured.tokenPrice)}
               </div>
-              <div className="nums mt-0.5 text-xs text-faint">on Solana · {formatCompactUsd(featured.liquidityUsd)} liquidity</div>
+              <div className="nums mt-0.5 text-xs text-faint">{formatCompactUsd(featured.liquidityUsd)} liquidity on Solana</div>
             </div>
             <div className="text-right">
               <div className={cn("nums text-sm font-medium", premiumTextClass(featured.crossChainGapPct))}>

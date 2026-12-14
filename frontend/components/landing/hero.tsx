@@ -22,17 +22,9 @@ export function Hero() {
 
   return (
     <section id="top" className="relative overflow-hidden pt-28 pb-16 sm:pt-32 sm:pb-20">
-      {/* Hero lighting — the only place gradients are used, kept subtle. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-40 right-[-10%] h-[520px] w-[520px] rounded-full blur-3xl"
-        style={{ background: "radial-gradient(circle, var(--glow-cyan), transparent 70%)" }}
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-24 left-[-10%] h-[420px] w-[420px] rounded-full blur-3xl"
-        style={{ background: "radial-gradient(circle, var(--glow-teal), transparent 70%)" }}
-      />
+      {/* Faint structural grid for texture — no coloured glow (elevation by
+          structure, not a halo). */}
+      <div className="grid-faint pointer-events-none absolute inset-0 opacity-50" aria-hidden />
 
       <div className="relative mx-auto grid w-full max-w-[1200px] grid-cols-1 items-center gap-12 px-6 lg:grid-cols-[1fr_1.05fr]">
         <motion.div {...animate} className="max-w-xl">

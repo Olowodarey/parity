@@ -46,8 +46,8 @@ Scans the most-liquid assets and ranks the **widest live cross-chain price gaps*
 ### 5. Your positions — `/portfolio`
 Connect a Solana wallet to value your tokenized-stock holdings at market, and see the **realizable exit value** after on-chain price impact — the honest "what you'd actually get if you sold now."
 
-### 6. Buy it — non-custodial, via Jupiter
-On `/true-cost` and every asset's detail page, **buy at the shown size** on the deepest Solana route. Parity builds the transaction; **your wallet signs and sends it — Parity never holds funds or signs.**
+### 6. Buy it — non-custodial, via Jupiter (+ a Solana Blink)
+On `/true-cost` and every asset's detail page, **buy at the shown size** on the deepest Solana route. Parity builds the transaction; **your wallet signs and sends it — Parity never holds funds or signs.** The same buy is also exposed as a **Solana Action / Blink** (`/actions/buy/:symbol`), so a tokenized-stock purchase is shareable and executable anywhere a Blink renders.
 
 ### 7. Token safety & extras
 A per-asset **safety panel** (GeckoTerminal trust score, holder concentration, honeypot + authority flags, 24h trade activity), price **alerts** on effective cost, and interactive price charts with a crosshair tooltip.
@@ -75,6 +75,7 @@ The cross-chain venue comparison and mispricing scanner query GeckoTerminal pool
 
 - **Wallet connect** — users connect a Solana wallet (Phantom); the app reads their token balances over RPC (`getTokenAccountsByOwner`, SPL + Token-2022) to build the portfolio view. (`/portfolio/:owner`)
 - **Non-custodial execution** — the buy flow builds a USDC→token swap via Jupiter and the **user's own wallet signs and sends it** (`VersionedTransaction` + Phantom `signAndSendTransaction`). Parity never takes custody.
+- **Solana Actions / Blinks** — the buy is also a spec-compliant Action (`GET`/`POST /actions/buy/:symbol`, with `actions.json` and the Action headers), so it unfurls into a one-click **Blink** (e.g. via dial.to) that returns the same non-custodial transaction.
 - **On-chain token metadata** — Token-2022 program/decimals/extensions, the scaled-UI multiplier, and mint/freeze authorities, read via Solana JSON-RPC `getAccountInfo`.
 - All pricing and liquidity is sourced from each asset's **Solana DEX pools** via CoinGecko's on-chain data; xStocks are Solana Token-2022 assets.
 

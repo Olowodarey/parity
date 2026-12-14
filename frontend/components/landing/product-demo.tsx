@@ -192,7 +192,7 @@ export function ProductDemo() {
       <div className="flex flex-col">
         <div className="flex items-center justify-between">
           <span className="text-sm text-muted">Effective premium vs transaction size</span>
-          <Badge tone="neutral">$250 → $25K</Badge>
+          <Badge tone="neutral">$250 to $25K</Badge>
         </div>
         <div className="mt-3 flex-1 rounded-xl border border-line bg-panel/60 p-4">
           <AreaChart
