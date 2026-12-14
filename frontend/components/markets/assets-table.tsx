@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronRight, ChevronUp } from "lucide-react";
 import { Sparkline } from "@/components/charts/sparkline";
+import { AssetAvatar } from "@/components/markets/asset-avatar";
 import { StatusDot } from "@/components/shared/badge";
 import { formatCompactUsd, formatSignedPct, formatUsd, MARKET_STATUS_LABEL } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -118,9 +119,10 @@ export function AssetsTable({
               <th scope="row" className="px-4 py-3 text-left font-normal">
                 <Link
                   href={`/assets/${a.symbol}`}
-                  className="flex items-center gap-2"
+                  className="flex items-center gap-2.5"
                   aria-label={`${a.name} (${a.symbol}) details`}
                 >
+                  <AssetAvatar src={a.logoUrl} symbol={a.symbol} />
                   <span className="font-mono font-medium text-ink transition-colors group-hover:text-accent">
                     {a.symbol}
                   </span>

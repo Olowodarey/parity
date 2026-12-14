@@ -10,6 +10,8 @@ export interface TokenMarket {
   liquidityUsd: number;
   poolAddress: string;
   spark: number[];
+  /** CoinGecko-hosted logo for the asset (company/token image), null if none. */
+  imageUrl: string | null;
 }
 
 /** A token discovered from the CoinGecko coin list, with its Solana mint. */
@@ -86,16 +88,19 @@ export class CoinGeckoService {
     let tokenPriceUsd: number;
     let change24hPct: number;
     let volume24hUsd: number;
+    let imageUrl: string | null;
     if (coinId) {
       const coin = await this.getCoinMarket(coinId);
       tokenPriceUsd = coin.tokenPriceUsd || pool.priceUsd;
       change24hPct = coin.change24hPct;
       volume24hUsd = coin.volume24hUsd || pool.volume24hUsd;
+      imageUrl = coin.imageUrl;
     } else {
       const token = await this.getOnchainToken(mint);
       tokenPriceUsd = token.priceUsd || pool.priceUsd;
       change24hPct = pool.change24hPct;
       volume24hUsd = token.volume24hUsd || pool.volume24hUsd;
+      imageUrl = token.imageUrl;
     }
 
     const spark = pool.poolAddress
@@ -109,6 +114,7 @@ export class CoinGeckoService {
       liquidityUsd: pool.liquidityUsd,
       poolAddress: pool.poolAddress,
       spark: spark.length >= 2 ? spark : [tokenPriceUsd, tokenPriceUsd],
+      imageUrl,
     };
   }
 
@@ -119,6 +125,7 @@ export class CoinGeckoService {
    */
   private async getCoinMarket(coinId: string) {
     const raw = await fetchJson<{
+      image?: { large?: unknown; small?: unknown; thumb?: unknown };
       market_data?: {
         current_price?: Record<string, unknown>;
         total_volume?: Record<string, unknown>;
@@ -139,6 +146,7 @@ export class CoinGeckoService {
       volume24hUsd: num(md.total_volume?.usd),
       change24hPct: num(md.price_change_percentage_24h),
       marketCapUsd: num(md.market_cap?.usd),
+      imageUrl: str(raw.image?.large ?? raw.image?.small ?? raw.image?.thumb),
     };
   }
 
@@ -156,6 +164,7 @@ export class CoinGeckoService {
       priceUsd: num(a.price_usd),
       volume24hUsd: num((a.volume_usd as Record<string, unknown>)?.h24),
       totalReserveUsd: num(a.total_reserve_in_usd),
+      imageUrl: str(a.image_url),
     };
   }
 
@@ -461,4 +470,12 @@ export class CoinGeckoService {
 function num(value: unknown): number {
   const n = typeof value === 'number' ? value : parseFloat(String(value));
   return Number.isFinite(n) ? n : 0;
+}
+
+/** A usable http(s) image URL, or null. Filters GeckoTerminal's "missing.png". */
+function str(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const v = value.trim();
+  if (!/^https?:\/\//i.test(v) || /missing\.png$/i.test(v)) return null;
+  return v;
 }
