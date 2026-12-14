@@ -40,6 +40,11 @@ export const AssetSchema = z.object({
   marketStatus: MarketStatus,
   spark: z.array(z.number()).min(2), // recent price path for the sparkline
   referenceAsOf: z.string().nullable(), // ISO timestamp of the reference price
+  // Cross-chain parity: signed % gap of the best credible other-chain venue vs
+  // the Solana price (negative = cheaper elsewhere), and which chain. null when
+  // Solana-only. Defaulted so older cached rows still parse.
+  crossChainGapPct: z.number().nullable().default(null),
+  crossChainVenue: z.string().nullable().default(null),
 });
 export type Asset = z.infer<typeof AssetSchema>;
 
@@ -158,6 +163,7 @@ export type Explanation = z.infer<typeof ExplanationSchema>;
 export const OverviewSchema = z.object({
   assetsCount: z.number(),
   avgPremiumPct: z.number(),
+  crossChainGapCount: z.number().default(0),
   totalLiquidityUsd: z.number(),
   totalVolume24hUsd: z.number(),
   asOf: z.string(),

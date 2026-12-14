@@ -12,7 +12,7 @@ import type { Asset } from "@/lib/types";
 export type SortKey =
   | "symbol"
   | "tokenPrice"
-  | "premiumPct"
+  | "crossChainGapPct"
   | "change24hPct"
   | "liquidityUsd"
   | "volume24hUsd";
@@ -40,7 +40,7 @@ type Col = {
 const COLS: Col[] = [
   { key: "symbol", label: "Asset", align: "left" },
   { key: "tokenPrice", label: "Token", align: "right" },
-  { key: "premiumPct", label: "Premium", align: "right" },
+  { key: "crossChainGapPct", label: "Parity", align: "right" },
   { key: "change24hPct", label: "24h", align: "right", cellClass: "hidden sm:table-cell" },
   { key: "liquidityUsd", label: "Liquidity", align: "right", cellClass: "hidden md:table-cell" },
   { key: "volume24hUsd", label: "Volume", align: "right", cellClass: "hidden lg:table-cell" },
@@ -129,10 +129,20 @@ export function AssetsTable({
               </th>
               <td className="nums px-4 py-3 text-right">
                 <div className="text-ink">{formatUsd(a.tokenPrice)}</div>
-                <div className="text-xs text-faint">ref {formatUsd(a.referencePrice)}</div>
               </td>
-              <td className={cn("nums px-4 py-3 text-right font-medium", signClass(a.premiumPct))}>
-                {formatSignedPct(a.premiumPct)}
+              <td className="nums px-4 py-3 text-right font-medium">
+                {a.crossChainGapPct == null ? (
+                  <span className="text-faint">—</span>
+                ) : (
+                  <span className={signClass(a.crossChainGapPct)}>
+                    <span>{formatSignedPct(a.crossChainGapPct)}</span>
+                    {a.crossChainVenue && (
+                      <span className="ml-1 text-xs font-normal text-faint">
+                        vs {a.crossChainVenue}
+                      </span>
+                    )}
+                  </span>
+                )}
               </td>
               <td className={cn("nums px-4 py-3 text-right hidden sm:table-cell", signClass(a.change24hPct))}>
                 {formatSignedPct(a.change24hPct)}
@@ -145,7 +155,7 @@ export function AssetsTable({
               </td>
               <td className="px-4 py-3 hidden sm:table-cell">
                 <div className="flex justify-end">
-                  <Sparkline values={a.spark} tone={premiumTone(a.premiumPct)} width={72} height={24} animate={false} />
+                  <Sparkline values={a.spark} tone={premiumTone(a.change24hPct)} width={72} height={24} animate={false} />
                 </div>
               </td>
               <td className="px-4 py-3">
