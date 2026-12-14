@@ -73,18 +73,18 @@ const TOPICS: Topic[] = [
 
 export function LearnView() {
   return (
-    <Container className="max-w-4xl">
-      <header className="max-w-2xl">
-        <h1 className="text-balance text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
+    <Container className="max-w-3xl text-center">
+      <header>
+        <h1 className="text-balance text-4xl font-semibold tracking-tight text-accent sm:text-5xl">
           Understand Parity
         </h1>
-        <p className="mt-4 text-pretty text-lg leading-relaxed text-muted">
+        <p className="mx-auto mt-4 max-w-xl text-pretty text-lg leading-relaxed text-muted">
           Plain-English explanations of the ideas behind every number — no finance
           or crypto background needed.
         </p>
       </header>
 
-      <nav aria-label="Contents" className="mt-8 flex flex-wrap gap-2">
+      <nav aria-label="Contents" className="mt-8 flex flex-wrap justify-center gap-2">
         {TOPICS.map((t) => (
           <a
             key={t.id}
@@ -99,18 +99,18 @@ export function LearnView() {
       <div className="mt-16 flex flex-col gap-16">
         {TOPICS.map((t) => (
           <section key={t.id} id={t.id} className="scroll-mt-28">
-            <h2 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+            <h2 className="text-2xl font-semibold tracking-tight text-accent sm:text-3xl">
               {t.title}
             </h2>
             <div className="mt-4 flex flex-col gap-4">
               {t.body.map((p, i) => (
-                <p key={i} className="max-w-2xl text-pretty leading-relaxed text-muted">
+                <p key={i} className="mx-auto max-w-2xl text-pretty leading-relaxed text-muted">
                   {p}
                 </p>
               ))}
             </div>
-            <p className="mt-5 max-w-2xl border-l-2 border-accent/50 pl-4 text-sm leading-relaxed text-faint">
-              <span className="font-medium text-muted">In Parity:</span> {t.inParity}
+            <p className="mx-auto mt-6 max-w-xl text-sm leading-relaxed text-faint">
+              <span className="font-medium text-accent">In Parity:</span> {t.inParity}
             </p>
           </section>
         ))}

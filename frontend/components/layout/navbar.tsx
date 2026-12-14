@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X } from "lucide-react";
+import { House, Menu, X } from "lucide-react";
 import { Logo } from "@/components/shared/logo";
 import { WalletButton } from "@/components/wallet/wallet-button";
 import { cn } from "@/lib/cn";
@@ -60,6 +60,17 @@ export function Navbar() {
         </Link>
 
         <ul className="hidden items-center gap-0.5 lg:flex">
+          {pathname !== "/" && (
+            <li>
+              <Link
+                href="/"
+                className="mr-1 inline-flex items-center gap-1.5 rounded-md border border-line px-3 py-2 text-sm text-muted transition-colors hover:border-line-strong hover:text-ink"
+              >
+                <House className="size-4" aria-hidden />
+                Home
+              </Link>
+            </li>
+          )}
           {NAV_LINKS.map((link) => {
             const active = isActive(link.href);
             return (
@@ -100,6 +111,18 @@ export function Navbar() {
       {open && (
         <div id="mobile-menu" className="border-t border-line bg-base/95 backdrop-blur-xl lg:hidden">
           <ul className="mx-auto flex w-full max-w-[1200px] flex-col gap-1 px-6 py-4">
+            {pathname !== "/" && (
+              <li>
+                <Link
+                  href="/"
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-2 rounded-lg px-3 py-3 text-base text-muted transition-colors hover:bg-card hover:text-ink"
+                >
+                  <House className="size-4" aria-hidden />
+                  Home
+                </Link>
+              </li>
+            )}
             {NAV_LINKS.map((link) => {
               const active = isActive(link.href);
               return (
