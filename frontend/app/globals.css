@@ -42,6 +42,7 @@
   /* Shadow */
   --shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.02) inset,
     0 18px 40px -24px rgb(0 0 0 / 0.7);
+  --shadow-float: 0 40px 120px -40px rgb(0 0 0 / 0.9);
 
   /* Type */
   --font-display: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;

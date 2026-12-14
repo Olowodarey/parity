@@ -81,7 +81,7 @@ export function ArbitrageView() {
           ))}
         </div>
         <span className="text-sm text-faint">
-          {data.scanned} assets scanned · {data.opportunities.length} gaps
+          {data.scanned} assets scanned, {data.opportunities.length} gaps found
         </span>
       </div>
 
