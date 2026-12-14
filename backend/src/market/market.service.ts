@@ -13,6 +13,7 @@ import {
 } from '../providers/reference.service';
 import { AssetRegistryService } from '../assets/asset-registry.service';
 import { MarketCacheService } from '../persistence/market-cache.service';
+import { VenuesService } from '../venues/venues.service';
 import { type SupportedAsset } from '../assets/assets.registry';
 import {
   AssetSchema,
@@ -34,13 +35,15 @@ export class MarketService {
     private readonly reference: ReferenceService,
     private readonly registry: AssetRegistryService,
     private readonly cache: MarketCacheService,
+    private readonly venues: VenuesService,
   ) {}
 
   async getAsset(symbol: string): Promise<Asset> {
     const reg = await this.registry.findBySymbol(symbol);
     if (!reg) throw new NotFoundException(`Unknown symbol: ${symbol}`);
     try {
-      return await this.buildAsset(reg);
+      // Single asset — affordable to include the cross-chain parity.
+      return await this.buildAsset(reg, true);
     } catch (err) {
       throw new BadGatewayException(
         `Failed to build ${reg.symbol}: ${(err as Error).message}`,
@@ -93,7 +96,9 @@ export class MarketService {
 
   /** Build one asset by registry entry (used by the background snapshot job). */
   async buildOne(reg: SupportedAsset): Promise<Asset> {
-    return this.buildAsset(reg);
+    // The background job can afford the extra cross-chain calls; it warms the
+    // cache so the market list serves the parity column from one query.
+    return this.buildAsset(reg, true);
   }
 
   async getTicker(): Promise<TickerItem[]> {
@@ -119,9 +124,13 @@ export class MarketService {
     const avgPremium = priced.length
       ? priced.reduce((s, p) => s + p, 0) / priced.length
       : 0;
+    const crossChainGapCount = assets.filter(
+      (a) => a.crossChainGapPct != null,
+    ).length;
     return OverviewSchema.parse({
       assetsCount: count,
       avgPremiumPct: round2(avgPremium),
+      crossChainGapCount,
       totalLiquidityUsd: Math.round(
         assets.reduce((s, a) => s + a.liquidityUsd, 0),
       ),
@@ -132,7 +141,10 @@ export class MarketService {
     });
   }
 
-  private async buildAsset(reg: SupportedAsset): Promise<Asset> {
+  private async buildAsset(
+    reg: SupportedAsset,
+    withCrossChain = false,
+  ): Promise<Asset> {
     // Price is required; a token with no market isn't worth listing.
     const market = await this.coingecko.getTokenMarket(
       reg.mint,
@@ -149,6 +161,9 @@ export class MarketService {
     const ref = await this.reference
       .getReference(reg.underlyingSymbol)
       .catch(() => null);
+    const crossChain = withCrossChain
+      ? await this.crossChainParity(reg.symbol)
+      : { gapPct: null, venue: null };
 
     // The token may track `multiplier` underlying shares; normalize the
     // reference to the same basis before comparing.
@@ -179,7 +194,48 @@ export class MarketService {
       marketStatus: ref ? ref.marketStatus : usMarketStatus(),
       spark: market.spark,
       referenceAsOf: ref ? ref.asOf : null,
+      crossChainGapPct: crossChain.gapPct,
+      crossChainVenue: crossChain.venue,
     });
+  }
+
+  /**
+   * Cross-chain parity (all CoinGecko): compares the Solana price against the
+   * same token's price on every other chain it trades on, and reports the
+   * largest credible gap. A credible alt venue must have enough liquidity to
+   * trade and a plausible price (within 0.5x–2x of Solana) — this excludes the
+   * near-empty off-chain pools whose prices are broken. null = Solana-only or
+   * no credible alternative. Best-effort: never fails the asset build.
+   */
+  private async crossChainParity(
+    symbol: string,
+  ): Promise<{ gapPct: number | null; venue: string | null }> {
+    const none = { gapPct: null, venue: null };
+    try {
+      const cmp = await this.venues.compare(symbol, 500);
+      const solana = cmp.venues.find((v) => v.network === 'solana');
+      if (!solana || solana.price <= 0) return none;
+      const alts = cmp.venues.filter(
+        (v) =>
+          v.network !== 'solana' &&
+          v.sufficientLiquidity &&
+          v.price >= solana.price * 0.5 &&
+          v.price <= solana.price * 2,
+      );
+      if (alts.length === 0) return none;
+      // The alt chain with the widest gap from Solana.
+      const best = alts.reduce((a, b) =>
+        Math.abs(b.price - solana.price) > Math.abs(a.price - solana.price)
+          ? b
+          : a,
+      );
+      return {
+        gapPct: round2(((best.price - solana.price) / solana.price) * 100),
+        venue: best.networkLabel,
+      };
+    } catch {
+      return none;
+    }
   }
 }
 

@@ -53,6 +53,12 @@ export const AssetSchema = z.object({
   marketStatus: MarketStatus,
   spark: z.array(z.number()).min(2),
   referenceAsOf: z.string().nullable(),
+  // Cross-chain parity: how far the best credible other-chain venue sits from
+  // the Solana price (signed %, negative = cheaper elsewhere), and which chain.
+  // null when the token is Solana-only or no credible alt venue — all CoinGecko.
+  // Default null so pre-existing cached rows (without these keys) still parse.
+  crossChainGapPct: z.number().nullable().default(null),
+  crossChainVenue: z.string().nullable().default(null),
 });
 export type Asset = z.infer<typeof AssetSchema>;
 
@@ -171,6 +177,8 @@ export type Explanation = z.infer<typeof ExplanationSchema>;
 export const OverviewSchema = z.object({
   assetsCount: z.number(),
   avgPremiumPct: z.number(),
+  // How many assets currently show a credible cross-chain price gap.
+  crossChainGapCount: z.number().default(0),
   totalLiquidityUsd: z.number(),
   totalVolume24hUsd: z.number(),
   asOf: z.string(),

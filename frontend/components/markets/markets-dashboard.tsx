@@ -13,7 +13,7 @@ import type { Asset, Overview } from "@/lib/types";
 
 const NUMERIC_KEYS: SortKey[] = [
   "tokenPrice",
-  "premiumPct",
+  "crossChainGapPct",
   "change24hPct",
   "liquidityUsd",
   "volume24hUsd",
@@ -25,7 +25,7 @@ const PRESETS: { label: string; key: SortKey; dir: SortDir }[] = [
   { label: "Top gainers", key: "change24hPct", dir: "desc" },
   { label: "Top losers", key: "change24hPct", dir: "asc" },
   { label: "Most active", key: "volume24hUsd", dir: "desc" },
-  { label: "Biggest premium", key: "premiumPct", dir: "desc" },
+  { label: "Biggest cross-chain gap", key: "crossChainGapPct", dir: "desc" },
 ];
 
 /** Hide dust below this liquidity when "Tradeable only" is on. */

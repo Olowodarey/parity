@@ -52,6 +52,8 @@ export const DEMO_ASSETS: Asset[] = [
     marketStatus: "closed",
     spark: path(243, [-0.4, -0.2, -0.6, -0.3, 0.1, -0.2, -0.5, -0.7, -0.6, -0.71]),
     referenceAsOf: REFERENCE_AS_OF,
+    crossChainGapPct: -2.1,
+    crossChainVenue: "BNB Chain",
   },
   {
     symbol: "TSLAx",
@@ -71,6 +73,8 @@ export const DEMO_ASSETS: Asset[] = [
     marketStatus: "closed",
     spark: path(426, [0.2, -0.1, -0.4, -0.7, -0.9, -1.1, -1.3, -1.2, -1.4, -1.52]),
     referenceAsOf: REFERENCE_AS_OF,
+    crossChainGapPct: 1.4,
+    crossChainVenue: "Ethereum",
   },
   {
     symbol: "SPYx",
@@ -90,6 +94,8 @@ export const DEMO_ASSETS: Asset[] = [
     marketStatus: "closed",
     spark: path(679, [0.0, 0.1, 0.05, 0.12, 0.2, 0.18, 0.25, 0.22, 0.3, 0.32]),
     referenceAsOf: REFERENCE_AS_OF,
+    crossChainGapPct: -3.2,
+    crossChainVenue: "BNB Chain",
   },
   {
     symbol: "NVDAx",
@@ -109,6 +115,8 @@ export const DEMO_ASSETS: Asset[] = [
     marketStatus: "closed",
     spark: path(182, [-0.1, 0.1, 0.3, 0.2, 0.5, 0.6, 0.7, 0.8, 0.9, 0.92]),
     referenceAsOf: REFERENCE_AS_OF,
+    crossChainGapPct: null,
+    crossChainVenue: null,
   },
   {
     symbol: "MSFTx",
@@ -128,6 +136,8 @@ export const DEMO_ASSETS: Asset[] = [
     marketStatus: "closed",
     spark: path(474, [0.1, 0.0, -0.1, -0.2, -0.15, -0.25, -0.3, -0.28, -0.34, -0.36]),
     referenceAsOf: REFERENCE_AS_OF,
+    crossChainGapPct: 0.8,
+    crossChainVenue: "Ethereum",
   },
   {
     symbol: "GOOGLx",
@@ -147,6 +157,8 @@ export const DEMO_ASSETS: Asset[] = [
     marketStatus: "closed",
     spark: path(197, [-0.2, 0.0, 0.1, 0.25, 0.3, 0.45, 0.5, 0.6, 0.65, 0.68]),
     referenceAsOf: REFERENCE_AS_OF,
+    crossChainGapPct: 2.3,
+    crossChainVenue: "BNB Chain",
   },
 ];
 
@@ -162,6 +174,7 @@ export const DEMO_OVERVIEW = {
   assetsCount: DEMO_ASSETS.length,
   avgPremiumPct:
     Math.round((DEMO_ASSETS.reduce((s, a) => s + (a.premiumPct ?? 0), 0) / DEMO_ASSETS.length) * 100) / 100,
+  crossChainGapCount: DEMO_ASSETS.filter((a) => a.crossChainGapPct != null).length,
   totalLiquidityUsd: DEMO_ASSETS.reduce((s, a) => s + a.liquidityUsd, 0),
   totalVolume24hUsd: DEMO_ASSETS.reduce((s, a) => s + a.volume24hUsd, 0),
   asOf: REFERENCE_AS_OF,
