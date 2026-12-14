@@ -8,7 +8,20 @@ Built for the **CoinGecko × Superteam "Long Tail" — Trading & Financial Marke
 
 > 🔗 **Live app:** https://parityhome.vercel.app · **API:** https://parity-production-a339ac91.up.railway.app
 
-<!-- Add 2–4 screenshots / GIFs here before submission: markets, true-cost, venues, buy flow. -->
+## Screens
+
+![Parity — trade the long tail of tokenized assets at their true price, all from CoinGecko](docs/screenshots/landing.png)
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/markets.png" alt="Markets — 800+ tokenized assets with logos and cross-chain parity"><br><strong>Markets</strong> — 800+ assets discovered from CoinGecko, with company logos, cross-chain parity, category tabs and Top-100 scope.</td>
+<td width="50%"><img src="docs/screenshots/true-cost.png" alt="True cost simulator"><br><strong>True cost</strong> — your effective cost at any size, from live Solana pool depth and a Jupiter route quote.</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/venues.png" alt="Across chains — per-venue price comparison"><br><strong>Across chains</strong> — the same asset priced on every chain it trades on, deepest-liquidity first.</td>
+<td width="50%"><img src="docs/screenshots/arbitrage.png" alt="Cross-chain mispricing scanner"><br><strong>Mispricing scanner</strong> — the widest live cross-chain price gaps between venues that can actually fill a trade.</td>
+</tr>
+</table>
 
 ---
 
