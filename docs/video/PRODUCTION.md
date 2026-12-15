@@ -1,4 +1,4 @@
-# PARITY — 3:30 product demo (production kit)
+# PARITY — 3-minute product demo (production kit)
 
 **Title:** PARITY — Understand the Price. Discover the Real Cost.
 **Spec:** 1920×1080 · 30 fps · **2:57** (177 s) · H.264 + AAC — tightened so there's no dead air between lines, and Scenes 3–4 are a concrete **AAPLx (Apple) walkthrough** so a viewer learns how to actually use the site.
@@ -8,7 +8,7 @@
 |---|---|
 | `parity-demo-subtitled.mp4` | **The finished video** — narration + real captures + branded cards + styled subtitles. Ready to watch/submit. |
 | `parity-demo-clean.mp4` | Same video, **no burned-in subtitles** — use this as your master if you want to restyle subtitles in an editor. |
-| `narration.mp3` | The full voice-over, already timed to the 3:30 timeline (neural TTS). |
+| `narration.mp3` | The full voice-over, already timed to the video (neural TTS). |
 | `parity-demo.srt` | Subtitles, synced. |
 | `assets/` | The two branded cards (open + final) and the methodology capture. Product-page frames are in `../demo/` (`01-landing`, `02-markets`, `03-truecost`, `04-arbitrage`, `05-asset-buy`, `06-venues`). |
 
@@ -26,12 +26,12 @@ Everything here is real: the voice-over is generated and synced, every product s
 | 4 | 1:10–1:36 | **Walkthrough:** True Cost with **Apple** at $3,000 | Set a size → price impact + fees + effective premium = the real cost | **Build intensity** |
 | 5 | 1:36–2:06 | Across Chains → Mispricing Scanner | Compare venues; scan mispricings; quality/liquidity caveats | Peak |
 | 6 | 2:06–2:31 | AAPLx Token-2022 panel → Methodology | Token metadata + methodology, sources, limitations | Resolve |
-| 7 | 2:31–3:02 | Final brand card | Vision close + CTA → parityhome.vercel.app | Inspirational finish |
+| 7 | 2:31–2:57 | Final brand card | Vision close + CTA → parityhome.vercel.app | Inspirational finish |
 
 The sample asset is **Apple (AAPLx)** throughout Scenes 3, 4 and 6 — one asset carried end to end, so the video doubles as a mini how-to.
 
 ## To upgrade to a live-interaction cut (recommended for the win)
-1. Open the clean master (`parity-demo-3m30-clean.mp4`) or `narration.mp3` on your timeline.
+1. Open the clean master (`parity-demo-clean.mp4`) or `narration.mp3` on your timeline.
 2. For scenes **2–6**, screen-record the live site doing the real action, and lay it over that scene's slot:
    - S3 Markets: scroll the table, click **Stocks**, click **Most liquid**.
    - S4 True Cost: select **Apple (AAPLx)**, drag the size **$500 → $50K** so the cost climbs on camera.
