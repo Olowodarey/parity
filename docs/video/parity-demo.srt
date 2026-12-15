@@ -1,0 +1,151 @@
+1
+00:00:00,600 --> 00:00:04,951
+Imagine buying a tokenized version of Apple or Tesla.
+
+2
+00:00:05,031 --> 00:00:07,794
+You see the price. It looks right.
+
+3
+00:00:07,874 --> 00:00:11,723
+But is it really the price you're going to pay?
+
+4
+00:00:11,803 --> 00:00:17,827
+Liquidity, slippage, fees and venue differences can change the real cost.
+
+5
+00:00:17,907 --> 00:00:21,840
+So how do you know what you're actually getting?
+
+6
+00:00:25,600 --> 00:00:29,778
+Meet Parity — a tokenized-equity intelligence platform.
+
+7
+00:00:29,858 --> 00:00:34,037
+Bringing greater transparency to digital stock markets.
+
+8
+00:00:34,117 --> 00:00:39,689
+It combines market intelligence from CoinGecko with the Solana ecosystem,
+
+9
+00:00:39,769 --> 00:00:45,961
+to help you explore assets, understand conditions and evaluate transaction costs.
+
+10
+00:00:46,041 --> 00:00:49,290
+One platform. A clearer view of the market.
+
+11
+00:00:50,600 --> 00:00:52,594
+Start with Markets.
+
+12
+00:00:52,674 --> 00:00:59,910
+Discover supported tokenized equities and their market information.
+
+13
+00:00:59,990 --> 00:01:05,696
+Search assets, examine prices, investigate liquidity.
+
+14
+00:01:05,776 --> 00:01:10,500
+Parity gives you one unified starting point.
+
+15
+00:01:20,600 --> 00:01:24,768
+But Parity goes beyond displayed prices.
+
+16
+00:01:24,848 --> 00:01:27,104
+Introducing True Cost.
+
+17
+00:01:27,184 --> 00:01:33,263
+A market price isn't the cost of completing a transaction.
+
+18
+00:01:33,343 --> 00:01:40,165
+Parity examines size, liquidity, price impact, slippage and fees,
+
+19
+00:01:40,245 --> 00:01:43,776
+to calculate an effective premium.
+
+20
+00:01:43,856 --> 00:01:49,510
+Knowing the price is not the same as knowing the cost.
+
+21
+00:01:55,600 --> 00:02:00,456
+Tokenized equities trade across different markets and venues.
+
+22
+00:02:00,536 --> 00:02:05,635
+Across Chains compares markets, price differences and liquidity.
+
+23
+00:02:05,715 --> 00:02:10,896
+The Mispricing Scanner identifies potential market discrepancies.
+
+24
+00:02:10,976 --> 00:02:15,589
+But a price difference isn't automatically an opportunity.
+
+25
+00:02:15,669 --> 00:02:20,121
+Liquidity, data freshness and comparison quality matter.
+
+26
+00:02:20,201 --> 00:02:25,300
+Parity helps you investigate the information behind the numbers.
+
+27
+00:02:35,600 --> 00:02:40,572
+Transparency also means understanding the asset itself.
+
+28
+00:02:40,652 --> 00:02:47,003
+Through Solana, Parity examines token metadata and issuer information.
+
+29
+00:02:47,083 --> 00:02:53,249
+Its methodology explains data sources, calculations and limitations.
+
+30
+00:02:53,329 --> 00:02:59,220
+The goal: make tokenized-equity information easier to understand.
+
+31
+00:03:00,000 --> 00:03:04,483
+The future of markets isn't just making assets digital.
+
+32
+00:03:04,563 --> 00:03:08,381
+It's making those markets easier to understand.
+
+33
+00:03:08,461 --> 00:03:14,271
+Discovery, true cost, cross-market comparisons, on-chain transparency —
+
+34
+00:03:14,351 --> 00:03:18,668
+Parity brings essential market intelligence together.
+
+35
+00:03:18,748 --> 00:03:23,231
+Less guessing. More context. Better-informed decisions.
+
+36
+00:03:23,311 --> 00:03:24,475
+This is Parity.
+
+37
+00:03:24,555 --> 00:03:28,208
+Understand the price. Discover the real cost.
+
+38
+00:03:28,288 --> 00:03:29,950
+parityhome.vercel.app
