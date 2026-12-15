@@ -39,7 +39,7 @@ export function Hero() {
             {...childAnim}
             className="text-balance text-4xl font-semibold leading-[1.05] tracking-tight text-ink sm:text-5xl"
           >
-            Trade the long tail of tokenized assets — at their true price.
+            Trade the long tail of tokenized assets  at their true price.
           </motion.h1>
 
           <motion.p
@@ -48,7 +48,7 @@ export function Hero() {
           >
             800+ tokenized stocks, ETFs and commodities on Solana. See the real cost to
             trade at your size, where each one is cheapest across chains, and buy in one
-            click — non-custodial.
+            click  non-custodial.
           </motion.p>
 
           <motion.div {...childAnim} className="mt-8 flex flex-wrap items-center gap-3">
