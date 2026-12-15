@@ -12,6 +12,16 @@ import type { ArbScan } from "@/lib/types";
 
 const SIZES = [200, 500, 2000];
 
+/**
+ * A plain data-quality read for a gap, from the shallower leg's tradable
+ * liquidity: deeper pools make the quoted gap more trustworthy.
+ */
+function dataQuality(tradableUsd: number): { label: string; cls: string } {
+  if (tradableUsd >= 3000) return { label: "Deep", cls: "bg-pos/10 text-pos" };
+  if (tradableUsd >= 800) return { label: "Moderate", cls: "bg-warn/10 text-warn" };
+  return { label: "Thin — low confidence", cls: "bg-neg/10 text-neg" };
+}
+
 export function ArbitrageView() {
   const [notional, setNotional] = useState(500);
   const [data, setData] = useState<ArbScan>(() => demoArbScan(500));
@@ -110,7 +120,7 @@ export function ArbitrageView() {
       {/* Table */}
       {data.opportunities.length > 0 ? (
         <Card className="overflow-x-auto">
-          <table className="w-full min-w-[720px] border-collapse">
+          <table className="w-full min-w-[860px] border-collapse">
             <thead>
               <tr className="text-sm text-faint">
                 <th scope="col" className="px-5 py-3.5 text-left font-medium">Asset</th>
@@ -118,6 +128,7 @@ export function ArbitrageView() {
                 <th scope="col" className="px-5 py-3.5 text-left font-medium">Sell (rich)</th>
                 <th scope="col" className="px-5 py-3.5 text-right font-medium">Spread</th>
                 <th scope="col" className="px-5 py-3.5 text-right font-medium">Tradable</th>
+                <th scope="col" className="px-5 py-3.5 text-right font-medium">Data quality</th>
               </tr>
             </thead>
             <tbody className={cn(loading && "opacity-60")}>
@@ -145,6 +156,16 @@ export function ArbitrageView() {
                   </td>
                   <td className="px-5 py-4 text-right font-mono tabular-nums text-muted">
                     {formatCompactUsd(o.tradableLiquidityUsd)}
+                  </td>
+                  <td className="px-5 py-4 text-right">
+                    {(() => {
+                      const q = dataQuality(o.tradableLiquidityUsd);
+                      return (
+                        <span className={cn("inline-block rounded-full px-2.5 py-1 text-xs font-medium", q.cls)}>
+                          {q.label}
+                        </span>
+                      );
+                    })()}
                   </td>
                 </tr>
               ))}

@@ -19,7 +19,7 @@ import {
   fetchHistorical,
   fetchSolanaAsset,
 } from "@/lib/api-client";
-import { DEMO_ASSETS, computeEffectiveCost } from "@/lib/mock-data";
+import { DATA_AS_OF, DEMO_ASSETS, computeEffectiveCost } from "@/lib/mock-data";
 import {
   MARKET_STATUS_LABEL,
   formatCompactUsd,
@@ -523,6 +523,13 @@ export function AssetDetail({ symbol }: { symbol: string }) {
           </Card>
         </div>
       </div>
+
+      {/* Data freshness + sources */}
+      <p className="border-t border-line pt-6 text-xs leading-relaxed text-faint">
+        {isLive
+          ? "Live data. Price, liquidity and on-chain pools from the CoinGecko API; Token-2022 metadata and authorities read from Solana RPC. Figures refresh on load and can lag the chain; cost estimates are not guaranteed execution."
+          : `Sample data for illustration — ${DATA_AS_OF}. Live figures come from the CoinGecko API and Solana RPC when the backend is connected.`}
+      </p>
     </div>
   );
 }
