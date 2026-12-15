@@ -1,7 +1,7 @@
 # PARITY — 3:30 product demo (production kit)
 
 **Title:** PARITY — Understand the Price. Discover the Real Cost.
-**Spec:** 1920×1080 · 30 fps · **3:02** (182 s) · H.264 + AAC — tightened so there's no dead air between lines, and Scenes 3–4 are a concrete **AAPLx (Apple) walkthrough** so a viewer learns how to actually use the site.
+**Spec:** 1920×1080 · 30 fps · **2:57** (177 s) · H.264 + AAC — tightened so there's no dead air between lines, and Scenes 3–4 are a concrete **AAPLx (Apple) walkthrough** so a viewer learns how to actually use the site.
 
 ## What's in this folder
 | File | What it is |
