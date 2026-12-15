@@ -56,7 +56,8 @@ export function ArbitrageView() {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          {isLive ? <StatusDot tone="pos" pulse label="Live" /> : <Badge tone="warn">{asOf}</Badge>}
+          {isLive ? <StatusDot tone="pos" pulse label="Live" /> : <Badge tone="warn">Sample</Badge>}
+          <span className="hidden text-xs text-faint sm:inline">{asOf}</span>
           <RefreshCw className={cn("size-4 text-faint", loading && "animate-spin")} aria-hidden />
         </div>
       </div>
