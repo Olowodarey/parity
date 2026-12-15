@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
+// Display face — a confident grotesk for headlines, distinct from the Geist body
+// and the Geist Mono figures. Self-hosted (no build-time Google fetch).
+import "@fontsource-variable/space-grotesk";
 import "./globals.css";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
