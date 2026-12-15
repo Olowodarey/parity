@@ -155,8 +155,8 @@ export function MarketsDashboard() {
         <div>
           <h1 className="text-3xl font-semibold tracking-tight text-ink">Markets</h1>
           <p className="mt-2 max-w-xl text-pretty text-muted">
-            Tokenized equities on Solana — token price against its underlying reference, premium,
-            liquidity and 24h activity.
+            Tokenized stocks, ETFs and commodities on Solana — live price, cross-chain parity,
+            liquidity and 24h activity, from the 800+ assets discoverable through CoinGecko.
           </p>
         </div>
         <div className="flex items-center gap-3">

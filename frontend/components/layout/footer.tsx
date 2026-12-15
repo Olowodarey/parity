@@ -39,8 +39,9 @@ export function Footer() {
           <div className="max-w-sm">
             <Logo />
             <p className="mt-4 text-sm leading-relaxed text-muted">
-              Parity is tokenized equity intelligence: market prices, estimated transaction
-              costs, cross-issuer comparisons and the Solana on-chain evidence behind each number.
+              Parity is intelligence for the long tail of tokenized real-world assets on Solana:
+              live prices, true cost, cross-chain parity and the on-chain evidence behind each
+              number, all from the CoinGecko API.
             </p>
           </div>
 
@@ -85,8 +86,7 @@ export function Footer() {
             — prices, liquidity, on-chain pools and token data.
           </p>
           <p className="text-xs leading-relaxed text-faint">
-            Market data shown across this site is bundled sample data for illustration — it is
-            not a live feed. Market data provided by{" "}
+            Prices, liquidity and on-chain pool data are live from{" "}
             <a
               href="https://www.coingecko.com"
               target="_blank"
@@ -95,14 +95,17 @@ export function Footer() {
             >
               CoinGecko
             </a>{" "}
-            when connected. Parity is not affiliated with, or endorsed by, CoinGecko, Solana or any
-            issuer named here.
+            and refresh as you browse. Each view is labelled Live or Sample; if the backend is
+            unreachable, Parity falls back to clearly-marked sample data and never presents it as
+            live. Parity is not affiliated with, or endorsed by, CoinGecko, Solana or any issuer
+            named here.
           </p>
           <p className="mt-5 text-xs leading-relaxed text-faint">
-            Parity is an informational market intelligence platform. It does not execute trades or
-            provide investment, legal or tax advice. Market data and transaction-cost simulations
-            may be delayed, incomplete or inaccurate. Tokenized assets may have different legal
-            structures, economic rights and redemption arrangements.
+            Parity is an informational research tool. It does not take custody of funds or act as a
+            broker: where you choose to buy, Parity only builds a transaction that your own wallet
+            signs and sends, routed by Jupiter. It does not provide investment, legal or tax advice.
+            Market data and cost estimates may be delayed, incomplete or inaccurate; tokenized
+            assets may carry distinct legal structures, economic rights and redemption arrangements.
           </p>
           <p className="mt-6 text-xs text-faint">© 2026 Parity. All rights reserved.</p>
         </div>
